@@ -149,6 +149,8 @@ def run_all(inputs: list[str]) -> list[dict]:
         r = pipeline.run(inp)
         r["latency_s"] = round(time.perf_counter() - t, 3)
         out.append(r)
+        if r["outputs"]["component_a"]["motifs"]["status"] == "ok":
+            vision.save_cache()          # keep Gemini answers even if the run is interrupted
     return out
 
 

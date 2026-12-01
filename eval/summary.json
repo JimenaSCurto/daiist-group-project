@@ -8,13 +8,14 @@
       "nn_same_genre_chance": 0.316
     },
     "A2_motifs": {
-      "n_images": 0,
+      "n_images": 46,
       "statuses": {
-        "no_key": 46
+        "cached": 45,
+        "ok": 1
       },
-      "micro_precision_vs_depicts": NaN,
-      "micro_recall_vs_depicts": NaN,
-      "micro_f1": 0.0,
+      "micro_precision_vs_depicts": 0.261,
+      "micro_recall_vs_depicts": 0.82,
+      "micro_f1": 0.396,
       "note": "Wikidata depicts is incomplete (absence is not proof), so precision is a lower bound."
     },
     "B_tabular_training": {
@@ -152,28 +153,28 @@
         "cases": 6,
         "sent_to_review": 0.333,
         "correct": 0.5,
-        "median_latency_s": 0.086,
+        "median_latency_s": 1.479,
         "mean_cost_eur": 0.0
       },
       "normal": {
         "cases": 20,
         "sent_to_review": 0.45,
         "correct": 0.65,
-        "median_latency_s": 0.112,
+        "median_latency_s": 1.293,
         "mean_cost_eur": 0.0
       },
       "out_of_scope": {
         "cases": 4,
         "sent_to_review": 1.0,
         "correct": 1.0,
-        "median_latency_s": 0.096,
+        "median_latency_s": 1.558,
         "mean_cost_eur": 0.0
       },
       "review": {
         "cases": 6,
         "sent_to_review": 0.667,
         "correct": 0.667,
-        "median_latency_s": 0.051,
+        "median_latency_s": 0.946,
         "mean_cost_eur": 0.0
       }
     },
@@ -266,11 +267,11 @@
     ]
   },
   "cost_per_request": {
-    "latency_s_median": 0.114,
-    "latency_s_p95": 0.164,
-    "tokens_mean_uncached": null,
-    "eur_mean_uncached": null,
-    "eur_per_1000_requests": null,
+    "latency_s_median": 1.53,
+    "latency_s_p95": 11.694,
+    "tokens_mean_uncached": 1353.1,
+    "eur_mean_uncached": 0.000424,
+    "eur_per_1000_requests": 0.424,
     "note": "Cached Gemini answers cost 0; first-time numbers are the uncached ones."
   }
 }

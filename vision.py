@@ -23,6 +23,7 @@ import io
 import json
 import os
 import threading
+import time
 from functools import lru_cache
 from pathlib import Path
 
@@ -310,14 +311,23 @@ def motifs(im: Image.Image) -> dict:
             },
             "required": ["is_painting", "motifs"],
         }
-        client = genai.Client(api_key=api_key)
-        resp = client.models.generate_content(
-            model=GEMINI_MODEL,
-            contents=[types.Part.from_bytes(data=data, mime_type="image/jpeg"), PROMPT],
-            config=types.GenerateContentConfig(
-                temperature=0, response_mime_type="application/json", response_schema=schema,
-                thinking_config=types.ThinkingConfig(thinking_budget=0)),
-        )
+        client = genai.Client(api_key=api_key,
+                              http_options=types.HttpOptions(timeout=TIMEOUT_S * 1000))
+        config = types.GenerateContentConfig(
+            temperature=0, response_mime_type="application/json", response_schema=schema,
+            thinking_config=types.ThinkingConfig(thinking_budget=0))
+        for attempt in range(MAX_ATTEMPTS):      # back off on rate limits (429), overload (503), timeouts
+            try:
+                resp = client.models.generate_content(
+                    model=GEMINI_MODEL,
+                    contents=[types.Part.from_bytes(data=data, mime_type="image/jpeg"), PROMPT],
+                    config=config)
+                break
+            except Exception as e:
+                retryable = "429" in str(e) or "503" in str(e) or "Timeout" in type(e).__name__
+                if not retryable or attempt == MAX_ATTEMPTS - 1:
+                    raise
+                time.sleep(RETRY_WAIT_S * (attempt + 1))
         parsed = json.loads(resp.text)
         tags = {}
         for m in parsed.get("motifs", []):
@@ -337,6 +347,9 @@ def motifs(im: Image.Image) -> dict:
 
 
 MOTIF_MIN_CONF = 0.5
+MAX_ATTEMPTS = int(os.environ.get("GEMINI_MAX_ATTEMPTS", "2"))   # online: one retry, keep latency low
+RETRY_WAIT_S = 5
+TIMEOUT_S = int(os.environ.get("GEMINI_TIMEOUT_S", "20"))   # never hang a request on a stalled connection
 
 
 def motif_flags(tags: dict) -> dict[str, int]:

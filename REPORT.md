@@ -5,7 +5,7 @@
 - **App URL** (on Render): TODO (after the first deploy)
 - **Final commit** (tag `final`): TODO
 
-*Numbers below come from `eval/summary.json`, `eval/component_metrics.json`, `eval/results.csv` and `eval/threshold_sweep.csv` (all committed; re-run with `uv run python main.py evaluate`). Rows marked **[Gemini run pending]** are filled once the evaluation is re-run with a `GEMINI_API_KEY`.*
+*Numbers below come from `eval/summary.json`, `eval/component_metrics.json`, `eval/results.csv` and `eval/threshold_sweep.csv` (all committed; re-run with `uv run python main.py evaluate`). The run used Gemini `gemini-3.1-flash-lite`; its answers are cached in `eval/gemini_cache.json`, so re-runs make no new calls.*
 
 ## Business case
 
@@ -15,7 +15,7 @@
 
 **Success metric.** (1) *Same-artist hit@5*: does the top-5 related list contain another work by the same painter? (an objective proxy for "useful related works"); (2) accuracy of the context hints (school, date within ±50 years, genre); (3) share of cases the product can hand over without review; (4) curator 👍 share in the live app.
 
-**Value (rough).** At 10 queries a day for a research department, 220 working days, saving ~35 of 45 minutes per query (a curator still checks ~10 minutes of leads) at ~€35/hour loaded cost: 10 × 220 × 0.58 h × €35 ≈ **€45k/year** of expert time, before counting the value of exhibition ideas. Running cost is negligible (≈ €0.0002 of Gemini per request [Gemini run pending], free/€7-a-month hosting).
+**Value (rough).** At 10 queries a day for a research department, 220 working days, saving ~35 of 45 minutes per query (a curator still checks ~10 minutes of leads) at ~€35/hour loaded cost: 10 × 220 × 0.58 h × €35 ≈ **€45k/year** of expert time, before counting the value of exhibition ideas. Running cost is negligible: ≈ €0.0004 of Gemini per request at paid-tier prices (€0.42 per 1,000 requests; €0 on the free tier), plus free or €7-a-month hosting.
 
 ## Architecture
 
@@ -65,7 +65,8 @@ painting image (photo / scan)
 |---|---|---|---|---|
 | A1 embedding | 154 holdout paintings vs 3,802 searchable | same-artist work in 5 nearest neighbours | **0.41** | chance 0.03 |
 | A1 embedding | same | nearest neighbour has the same genre | **0.71** | chance 0.32 |
-| A2 Gemini motifs | 46 holdout paintings with Wikidata depicts | micro precision / recall vs depicts | **[Gemini run pending]** | depicts is incomplete → precision is a lower bound |
+| A2 Gemini motifs | 46 holdout paintings with Wikidata depicts | micro precision / recall / F1 vs depicts | 0.26 / **0.82** / 0.40 | depicts is incomplete → precision is a lower bound |
+| A2 Gemini "is it a painting?" | 36 end-to-end cases | non-paintings flagged / paintings flagged | **4 of 4** / 0 of 32 | — |
 | B1 school | 3,491 paintings, 5-fold CV grouped by artist | accuracy / balanced acc. | 0.62 / 0.23 | majority 0.62 / 0.17 |
 | B1 period (half-century) | 3,791, grouped CV | accuracy / balanced acc. | **0.45** / 0.38 | majority 0.23 / 0.11 |
 | B1 genre | 2,757, grouped CV | accuracy / balanced acc. | **0.80** / 0.53 | majority 0.50 / 0.13 |
@@ -73,7 +74,7 @@ painting image (photo / scan)
 | B3 link model | 100,000 candidate pairs from 2,000 anchors, grouped CV | PR-AUC (same painter) | **0.092** | cosine alone 0.065; base rate 0.041 |
 | B3 link model | same | same-artist hit@5 / hit@1 | **0.60** / 0.31 | cosine ranking 0.58 |
 
-Reading: the vision embedding carries real signal about the hand and the genre; the date is learnable (2× the majority); **school for a painter the model has never seen is barely better than "Spanish"** — the Prado is 62% Spanish and schools share styles. The pair model adds a modest gain over raw cosine (PR-AUC +40%), mostly from colour, contrast and format differences (coefficients in `eval/component_metrics.json`).
+Reading: Gemini finds most motifs that Wikidata lists (recall 0.82: book, skull, sword, Christ, the Virgin...). Most of its "false positives" are objects that are really in the picture but that Wikidata's volunteers never tagged, such as hats, tables and crosses, so precision is understated (`eval/motif_eval.csv` has the per-motif table). The vision embedding carries real signal about the hand and the genre; the date is learnable (2× the majority); **school for a painter the model has never seen is barely better than "Spanish"** — the Prado is 62% Spanish and schools share styles. The pair model adds a modest gain over raw cosine (PR-AUC +40%), mostly from colour, contrast and format differences (coefficients in `eval/component_metrics.json`).
 
 ### End to end
 
@@ -93,7 +94,7 @@ Reading: the vision embedding carries real signal about the hand and the genre; 
 | School | 0.61 | 0.57 |
 | Date within ±50 years | 0.54 | 0.69 |
 | Date exact half-century | 0.38 | 0.27 |
-| Time to a first list | **0.1 s** | ~45 min |
+| Time to a first list | **~1.5 s** (median) | ~45 min |
 
 The product clearly beats the baseline where it matters for the task — related works and genre — and in time. It does **not** beat the majority guess on the date within ±50 years on this small set (the window 1550–1699 covers half of the Prado), and school is only marginally better: the context hints are hints, not attributions. There is no free-text output, so no LLM judge was needed.
 
@@ -101,11 +102,12 @@ The product clearly beats the baseline where it matters for the task — related
 
 | | Per request |
 |---|---|
-| Latency, components A1+A3+B (local, warm) | median 0.11 s, p95 0.16 s; first request ~2.5 s (model load) |
-| Gemini motifs (A2) | **[Gemini run pending]** tokens, € and seconds (≈ 1 image + prompt ≈ 1,300 input tokens at $0.10/M) |
+| Latency, components A1+A3+B only (local, warm) | median 0.11 s, p95 0.16 s; first request ~2.5 s (model load) |
+| Latency, whole request with Gemini (36 cases) | median 1.5 s, p95 11.7 s. The tail comes from free-tier rate limits (HTTP 429, retried with back-off); each call times out after 20 s |
+| Gemini motifs (A2) | ≈ 1,350 tokens per uncached request (image + prompt + JSON answer); ≈ **€0.0004** at paid-tier prices ($0.25/M input, $1.50/M output), €0 on the free tier and for cached images |
 | Hosting | Render free plan (512 MB; measured peak ≈ 415 MB locally on macOS) |
 
-At 10 queries a day the Gemini bill is well under €1 a month; caching by image hash makes repeated queries free.
+At 10 queries a day the Gemini bill is about €0.10 a month even at paid-tier prices; caching by image hash makes repeated queries free. If Gemini is down or slow, the request still gets an answer without motifs (status `error: …`, ranking by style only).
 
 ## Operations
 
