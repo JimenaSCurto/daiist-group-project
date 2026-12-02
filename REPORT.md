@@ -5,7 +5,7 @@
 - **App URL** (on Render): <https://art-discovery-engine.onrender.com> (website at `/`, the Gradio app with its App and Monitoring tabs at `/gradio`)
 - **Final commit** (tag `final`): TODO
 
-*The product is called **Collection Scout** on the website; the repository and the Render service keep the working name "Art Discovery Engine". Numbers below come from committed files: `eval/summary.json`, `eval/component_metrics.json`, `eval/results.csv` and `eval/threshold_sweep.csv` for the vision and tabular components (re-run with `uv run python main.py evaluate`), and `eval/exhibition_visitors_eval.json` and `eval/payoff_model_eval.json` for the exhibition curator (re-run with the `build/` scripts listed under "How to run it"). The evaluation run used Gemini `gemini-3.1-flash-lite`; its answers are cached in `eval/gemini_cache.json`, so re-runs make no new calls.*
+*The product is called **Collection Scout** on the website; the repository and the Render service keep the working name "Art Discovery Engine". Numbers below come from committed files: `eval/summary.json`, `eval/component_metrics.json`, `eval/results.csv` and `eval/threshold_sweep.csv` for the vision and tabular components (re-run with `uv run python main.py evaluate`), and `eval/exhibition_visitors_eval.json`, `eval/payoff_model_eval.json` and `eval/curator_eval.json` for the exhibition curator (re-run with the `build/` scripts listed under "How to run it"). The evaluation run used Gemini `gemini-3.1-flash-lite`; its answers are cached in `eval/gemini_cache.json`, so re-runs make no new calls.*
 
 ## Business case
 
@@ -124,6 +124,20 @@ M3 fails because since 2022 the Prado's monthly totals barely move: the museum r
 
 **Payoff model (C, `eval/payoff_model_eval.json`).** Of the candidates, the chosen model — room and run length plus how the 5 most similar past shows (school, genre and period mix) did against their room and length, halved — has the lowest leave-one-out error. A ridge on all candidate features scored 0.231, and adding star power scored 0.247. **Star power** (the Wikipedia reach of the best-known artist), constrained to be non-negative, **gets weight 0**: within a room, shows built around famous names did not draw more visitors. Guadalupe (+72 % vs what its room and length predict) and Veronese (+47 %) did best; Polke and *Reversos* did worst. So the payoff term never rewards fame for its own sake; it rewards content profiles that have drawn people before. The 80 % interval shown to the user is about ×0.7–×1.45.
 
+**What the visitor weight changes (C, `eval/curator_eval.json`, from `build/eval_curator.py`).** The 26 test paintings (normal + hard), a 6-work room at each λ the website offers, compared with the curatorial-only room (λ = 0):
+
+| λ | Mean coherence | Mean expected visitors | vs λ = 0 | Works swapped in (mean) | Rooms changed |
+|---|---|---|---|---|---|
+| 0 (curatorial only) | 0.579 | 62,000 | — | 0 | 0% |
+| 0.1 | 0.577 | 63,300 | +2.1% | 0.54 | 38% |
+| **0.2 (website default)** | 0.574 | 64,500 | **+4.0%** | 0.96 | 58% |
+| 0.3 | 0.570 | 64,700 | +4.4% | 1.54 | 73% |
+| 0.5 (cap) | 0.565 | 65,100 | +5.2% | 2.19 | 77% |
+
+Reading: at the default the visitor term swaps about one work in a little over half the rooms, for +4% expected visitors at a cost of 0.005 coherence; even at the cap the gain is +5%. That is well inside the payoff model's own error (about ±25%), so the slider is a nudge between rooms of similar quality, not a lever on attendance, and the guardrails keep it that way. It also shows that the "at least one discovery" rule rarely binds: on average 5.2–5.3 of the 6 works already have no Wikipedia article, because most of the Prado's collection has none.
+
+The eight example ideas on the website all produce a room (22 to 105 matching works each); at λ = 0.2 the visitor term changes the room in 3 of 8 (one work in *Saints and skulls* and *Court portraits*, four in *Dogs*), and only *Goya's portraits* names an artist, so only it is a single-artist room. Coherence for an idea is measured against the matching set, not against a painting, so it is not comparable with the table above.
+
 **Not evaluated.** The curator's *selection* has no ground truth — no dataset says which rooms are good — so coherence is a design choice, shown next to the λ = 0 room so a curator can judge what the visitor term changed. Gemini's wall text (`pitch.py`) is the product's only free-text output and has **not** been evaluated: no LLM judge or human rating was run on it. It is shown as a draft for a curator to edit, the prompt forbids facts the catalogue record does not give, and the page shows its own plain text first.
 
 ### End to end
@@ -155,7 +169,7 @@ The product clearly beats the baseline where it matters for the task — related
 | Latency, components A1+A3+B only (local, warm) | median 0.11 s, p95 0.16 s; first request ~2.5 s (model load) |
 | Latency, whole request with Gemini (36 cases) | median 1.5 s, p95 11.7 s. The tail comes from free-tier rate limits (HTTP 429, retried with back-off); each call times out after 20 s |
 | Gemini motifs (A2) | ≈ 1,350 tokens per uncached request (image + prompt + JSON answer); ≈ **€0.0004** at paid-tier prices ($0.25/M input, $1.50/M output), €0 on the free tier and for cached images |
-| Gemini wall text (website) | one text-only call per distinct room, cached in memory (moving the controls back to a room already drafted costs nothing); tokens and cost not yet measured or logged |
+| Gemini wall text (website) | one text-only call per distinct room, cached in memory (moving the controls back to a room already drafted costs nothing). Prompt ≈ 970–1,150 input tokens (counted on three rooms); the answer is ~250 words, so roughly €0.001 per call at paid-tier prices. Not yet logged; 2–18 s under load, so the page shows its own text first |
 | Hosting | Render free plan (512 MB; measured peak ≈ 415 MB locally on macOS) |
 
 At 10 queries a day the Gemini motif bill is about €0.10 a month even at paid-tier prices; caching by image hash makes repeated queries free. If Gemini is down or slow, the request still gets an answer without motifs (status `error: …`, ranking by style only), and the website keeps its own plain text instead of the drafted wall text.
@@ -166,7 +180,7 @@ At 10 queries a day the Gemini motif bill is about €0.10 a month even at paid-
 
 **Quality signals** (Monitoring tab in Gradio, and the Monitoring page of the website, both from the same logs): share sent to review, share 👎 of rated requests and mean confidence over time; the predicted-school mix of recent requests; each request's input features over time; the bandit's posterior per ranking style.
 
-**Drift check.** Features: brightness `mean_L`, colour `mean_chroma`, `contrast_rms`, `log_sharpness` and `top_similarity` (how close the best collection match is). Reference: 50 holdout paintings (`eval/reference.csv` → `monitoring/reference_features.csv`). PSI over 5 quantile bins with half-a-count smoothing per bin (without it, one empty bin in a 20-request window alone added ~2 to the PSI). **Alert** when PSI > max(0.25, 2 × the PSI expected from sampling noise): 0.25 is the usual "large shift" level; the noise term (`(bins−1)(1/n_ref + 1/n_cur)`) makes the bar 0.56 for a 20-request window so small windows do not cry wolf, and falls towards 0.25 as the window fills (100 requests: 0.48). We first also watched the model's confidence, but at n = 20 its distribution swung with the mix of schools (PSI 0.62 on normal inputs), so it is a quality signal, not a drift feature.
+**Drift check.** Features: brightness `mean_L`, colour `mean_chroma`, `contrast_rms`, `log_sharpness` and `top_similarity` (how close the best collection match is). Reference: 50 holdout paintings (`eval/reference.csv` → `monitoring/reference_features.csv`). PSI over 5 quantile bins with half-a-count smoothing per bin (without it, one empty bin in a 20-request window alone added ~2 to the PSI). **Alert** when PSI > max(0.25, 2 × the PSI expected from sampling noise): 0.25 is the usual "large shift" level; the noise term (`(bins−1)(1/n_ref + 1/n_cur)`) makes the bar 0.56 for a 20-request window so small windows do not cry wolf, and falls towards 0.25 as the window fills (50 requests: 0.32; at 100 requests 2 × 0.12 = 0.24, so the 0.25 floor applies). We first also watched the model's confidence, but at n = 20 its distribution swung with the mix of schools (PSI 0.62 on normal inputs), so it is a quality signal, not a drift feature.
 
 **Drift demo.** `eval/shifted.csv`: 20 holdout paintings re-photographed "badly" — brightness × 0.35–0.5, colour × 0.3–0.5, Gaussian blur, 560 px, JPEG quality 35 (a phone in a dim gallery). Result: normal inputs PSI 0.06–0.13 on every feature (quiet); shifted inputs PSI 2.6–2.8 on brightness, colour, contrast and sharpness and 0.88 on top similarity (alert). False alarms on the normal set: 0 of 5 features.
 
@@ -223,5 +237,9 @@ Follow SETUP.md. Keys: `GEMINI_API_KEY` (motif reading and wall text; without it
 
 Rebuilding (not needed to run or grade):
 - *Vision and tabular assets:* the `build/` scripts read the local copy of the Prado data in `data/source/` (git-ignored, 1.2 GB): `export_onnx.py`, `quantise_onnx.py`, `make_collection.py`, `train_tabular.py`, `make_eval_inputs.py`, `simulate_bandit.py`.
-- *Exhibition data and payoff model:* `build/compile_exhibitions.py` → `build/infer_exhibition_visitors.py` → `build/train_payoff.py`, from `data/exhibitions/` and `data/visitors/`.
+- *Exhibition data and payoff model:* `build/compile_exhibitions.py` → `build/infer_exhibition_visitors.py` → `build/train_payoff.py`, from `data/exhibitions/` and `data/visitors/`. `build/eval_curator.py` measures what the visitor weight changes (`eval/curator_eval.json`).
 - *Website example:* `build/make_site_example.py` regenerates the precomputed example the website opens with (`site/example.json`). `design/site/` holds the static design prototype the website was built from.
+
+## AI use
+
+Claude (Anthropic) helped write code (porting the MdP vision code, the pipeline, evaluation, monitoring views, the bandit, the exhibition curator and payoff model, the idea mode, the website and the wall-text call) and drafted parts of this report. All numbers come from the committed evaluation files; design decisions (holdout, thresholds, the ±50-year date tolerance, removing confidence from the drift features, the curator's guardrails and the cap on the visitor weight) were reviewed by the team. At run time, Gemini drafts the website's exhibition title and wall text, and the page labels them as drafted by Gemini.
