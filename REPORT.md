@@ -198,6 +198,7 @@ The product clearly beats the baseline where it matters for the task — related
 |---|---|
 | Latency, components A1+A3+B only (local, warm) | median 0.11 s, p95 0.16 s; first request ~2.5 s (model load) |
 | Latency, whole request with Gemini (36 cases) | median 1.5 s, p95 11.7 s. The tail comes from free-tier rate limits (HTTP 429, retried with back-off); each call times out after 20 s |
+| Latency online (Render free plan, the 31 live requests of 2 Dec, from the Monitoring data) | median 10.7 s: a small share of one CPU, first requests after a wake-up load the models, and every live image is new to the Gemini cache |
 | Gemini motifs (A2) | ≈ 1,350 tokens per uncached request (image + prompt + JSON answer); ≈ **€0.0004** at paid-tier prices ($0.25/M input, $1.50/M output), €0 on the free tier and for cached images |
 | Gemini wall text (website) | one text-only call per distinct room, cached in memory (moving the controls back to a room already drafted costs nothing). Prompt ≈ 970–1,150 input tokens (counted on three rooms); the answer is ~250 words, so roughly €0.001 per call at paid-tier prices. Not yet logged; 2–18 s under load, so the page shows its own text first |
 | LLM judge (evaluation only, not at run time) | ≈ 1,630 input + 46 output tokens per draft, median 0.7 s; ≈ €0.0004 per draft at the flash-lite prices above, €0 on the free tier |
