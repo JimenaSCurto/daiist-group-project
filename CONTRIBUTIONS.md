@@ -27,5 +27,5 @@
 | 2026-12-02 | Sofía (2) | Developed the evaluation framework, including evaluation cases, reference datasets and shifted datasets. |
 | 2026-12-02 | Sofía (2) | Worked on monitoring: drift features, drift detection, alert generation and the Monitoring tab. |
 | 2026-12-02 | All team | Discovered that Gradio supports custom HTML, so we designed the page first and then implemented the custom HTML version. |
-| 2026-12-02 | Sofía (2) | Developed `evaluate.py` and prepared the first draft of `REPORT.md`. |
-| 2026-12-02 | All team | Integrated the Pipeline, App and Monitoring tabs into the overall product workflow. |
+| 2026-12-02 | Sofía (2) | Developed `evaluate.py` |
+| 2026-12-02 | All team | Wrote Report |
