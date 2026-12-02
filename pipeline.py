@@ -20,6 +20,7 @@ import hashlib
 import math
 from pathlib import Path
 
+import curator
 import tabular
 import vision
 
@@ -37,7 +38,13 @@ VERSIONS = {
     "component_a": f"{vision.EMBED_VERSION}+{vision.MEASURE_VERSION}+"
                    f"{vision.GEMINI_MODEL}/{vision.MOTIF_PROMPT_VERSION}",
     "component_b": "tabular-v1 (logreg school/period/genre + logreg link scorer)",
+    "component_c": curator.VERSION,
 }
+
+# Query features of recent requests, so the app can rebuild the proposed collection
+# (other weight on visitors / size) without re-reading the image or logging again.
+_QUERIES: dict[str, tuple] = {}
+_MAX_QUERIES = 64
 
 STYLE_DEFAULT = "style"
 
@@ -49,7 +56,17 @@ def _summary(path: Path, measures: dict) -> str:
             f"L={measures['mean_L']:.2f} chroma={measures['mean_chroma']:.3f}")
 
 
-def run(raw_input: str, style: str | None = None, exclude_key: str | None = None) -> dict:
+def rebuild_collection(query_id: str, lam: float, k: int) -> dict | None:
+    """Re-run only the curator for a request already served (None if it has expired)."""
+    q = _QUERIES.get(query_id)
+    if q is None:
+        return None
+    emb, meas, flags, ctx, data, exclude_key = q
+    return _json_safe(curator.build(emb, meas, flags, ctx, data, lam=lam, k=k, exclude_key=exclude_key))
+
+
+def run(raw_input: str, style: str | None = None, exclude_key: str | None = None,
+        lam: float = curator.DEFAULT_LAMBDA, k: int = curator.DEFAULT_K) -> dict:
     path = Path(str(raw_input))
     if not path.is_file():
         raise ValueError("Upload an image of a painting (JPEG or PNG).")
@@ -67,6 +84,15 @@ def run(raw_input: str, style: str | None = None, exclude_key: str | None = None
     ctx = {"school": context["school"]["label"], "period": context["period"]["label"]}
     rel = tabular.related(emb, meas, flag_vec, ctx, data, exclude_key=exclude_key,
                           style=style or STYLE_DEFAULT)
+
+    # C. curator: a small exhibition around the painting (coherence + λ · visitor payoff)
+    collection = None if (rel["top_cosine"] < OUT_OF_SCOPE_BELOW_SIMILARITY or mot.get("is_painting") is False) \
+        else curator.build(emb, meas, flag_vec, ctx, data, lam=lam, k=k, exclude_key=exclude_key)
+    query_id = hashlib.sha256(path.read_bytes()).hexdigest()[:16]
+    if collection is not None:
+        _QUERIES[query_id] = (emb, meas, flag_vec, ctx, data, exclude_key)
+        while len(_QUERIES) > _MAX_QUERIES:
+            _QUERIES.pop(next(iter(_QUERIES)))
 
     # confidence = the weaker of: P(school is right), P(date within +-50 years)
     confidence = min(context["school"]["prob"], context["period"]["prob_pm50y"])
@@ -95,6 +121,7 @@ def run(raw_input: str, style: str | None = None, exclude_key: str | None = None
                             "motifs": {"tags": mot["tags"], "is_painting": mot.get("is_painting"),
                                        "status": mot["status"]}},
             "component_b": {"context": context, **rel},
+            "component_c": {"query_id": query_id, "collection": collection},
             "decision": {"review": review, "out_of_scope": bool(out_of_scope), "reasons": reasons,
                          "confidence": round(confidence, 4)},
         },
