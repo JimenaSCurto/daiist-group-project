@@ -3,7 +3,7 @@
 - **Team** (Blackboard group name): DCF (Discovering Connections in Fine-art)
 - **Section**: PPLEDBA 5A
 - **App URL** (on Render): <https://art-discovery-engine.onrender.com> (website at `/`, Gradio App and Monitoring tabs at `/gradio`)
-- **Final commit** (tag `final`): TODO
+- **Final commit** (tag `final`): the last commit on `main`, tagged `final`: <https://github.com/JimenaSCurto/daiist-group-project/tree/final>
 
 *The repository and Render service keep the working name "Art Discovery Engine". Every number below comes from a file in `eval/`; Gemini's answers are cached there, so re-runs make no new calls.*
 
