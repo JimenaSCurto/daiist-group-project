@@ -282,3 +282,4 @@ Rebuilding (not needed to run or grade):
 - *Exhibition data and payoff model:* `build/compile_exhibitions.py` → `build/infer_exhibition_visitors.py` → `build/train_payoff.py`, from `data/exhibitions/` and `data/visitors/`. `build/eval_curator.py` measures what the visitor weight and the variety term change (`eval/curator_eval.json`).
 - *Wall-text evaluation:* `build/eval_walltext.py` drafts the 22 rooms, runs the LLM judge (both cached in `eval/`) and compares it with `eval/human_labels.csv`; `--agree` only recomputes the agreement.
 - *Website example:* `build/make_site_example.py` regenerates the precomputed example the website opens with (`site/example.json`). `design/site/` holds the static design prototype the website was built from.
+
