@@ -11,3 +11,5 @@ logs/
 # Never commit your API keys
 .env
 
+build/.vision_cache.pkl
+assets/dinov2s.onnx
