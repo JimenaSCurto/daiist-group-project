@@ -19,7 +19,7 @@ Guardrails (hard constraints, not weights):
   * curatorial floor: only the POOL_SIZE works most connected to the anchor are eligible,
     so no amount of λ can bring in a famous but unrelated picture;
   * λ is capped at MAX_LAMBDA = 0.5: visitors can at most weigh as much as coherence;
-  * at most MAX_PER_ARTIST works by one artist;
+  * at most MAX_PER_ARTIST works by one artist (lifted when a brief names the artist);
   * at least one "discovery": a work with no Wikipedia article in any language, so each
     show also brings a lesser-known picture to the public.
 
@@ -70,7 +70,7 @@ def _theme(rows: pd.DataFrame, shared: list[str]) -> str:
     return text
 
 
-def _select(lam, k, coh, cos_mat, rows, model, cab_q, work_fame, creators):
+def _select(lam, k, coh, cos_mat, rows, model, cab_q, work_fame, creators, cap=MAX_PER_ARTIST):
     chosen: list[int] = []
     n = len(coh)
 
@@ -90,7 +90,7 @@ def _select(lam, k, coh, cos_mat, rows, model, cab_q, work_fame, creators):
     for _ in range(min(k, n)):
         best, best_s = None, -np.inf
         for i in range(n):
-            if i in chosen or (creators[i] and sum(creators[j] == creators[i] for j in chosen) >= MAX_PER_ARTIST):
+            if i in chosen or (creators[i] and sum(creators[j] == creators[i] for j in chosen) >= cap):
                 continue
             s = score(chosen + [i])[0]
             if s > best_s:
@@ -100,7 +100,7 @@ def _select(lam, k, coh, cos_mat, rows, model, cab_q, work_fame, creators):
         chosen.append(best)
 
     def feasible(S):
-        return all(sum(creators[j] == creators[i] for j in S) <= MAX_PER_ARTIST for i in S if creators[i])
+        return all(sum(creators[j] == creators[i] for j in S) <= cap for i in S if creators[i])
 
     # local search: swap one work in/out while the score improves (greedy alone can miss
     # a better set, which would make the λ = 0 "curatorial only" reference look worse than it is)
@@ -149,6 +149,12 @@ def build(q_emb, q_meas, q_motif_flags, context: dict, data=None, lam: float = D
     coh_all = 0.5 * prob + 0.5 * _rescale_cos(sims)
     pool = np.argsort(-coh_all)[:POOL_SIZE]                       # curatorial floor
     idx, sims, prob, coh = idx[pool], sims[pool], prob[pool], coh_all[pool]
+    return _assemble(idx, sims, prob, coh, data, model, lam, k, q_motif_flags) | {
+        "anchor_in_collection": anchor_in_collection}
+
+
+def _assemble(idx, sims, prob, coh, data, model, lam, k, q_motif_flags, cap=MAX_PER_ARTIST) -> dict:
+    """Select k of the eligible works (idx, with their coherence) and describe the show."""
     rows = data["col"].iloc[idx]
     E = data["E"][idx]
     cos_mat = _rescale_cos(E @ E.T)
@@ -157,8 +163,8 @@ def build(q_emb, q_meas, q_motif_flags, context: dict, data=None, lam: float = D
     creators = [c if isinstance(c, str) and c.startswith("Q") else None for c in rows["creator_qid"]]
     cab_q = (model or {}).get("cabinet_logc_q10_q90", (-6.0, -3.0))
 
-    chosen, total, C, V = _select(lam, k, coh, cos_mat, rows, model, cab_q, work_fame, creators)
-    base, _, C0, _ = _select(0.0, k, coh, cos_mat, rows, model, cab_q, work_fame, creators)
+    chosen, total, C, V = _select(lam, k, coh, cos_mat, rows, model, cab_q, work_fame, creators, cap)
+    base, _, C0, _ = _select(0.0, k, coh, cos_mat, rows, model, cab_q, work_fame, creators, cap)
     if C is not None and C0 is not None and C > C0:      # both searches are heuristics: the
         base, C0 = list(chosen), C                       # reference is the most coherent set found
 
@@ -190,7 +196,6 @@ def build(q_emb, q_meas, q_motif_flags, context: dict, data=None, lam: float = D
     swapped_in = [rows.iloc[i]["key"] for i in chosen if i not in base]
     return {
         "version": VERSION, "lambda": lam, "k": len(chosen), "max_lambda": MAX_LAMBDA,
-        "anchor_in_collection": anchor_in_collection,
         "theme": _theme(rows.iloc[chosen], shared_all) if chosen else None,
         "works": cards,
         "coherence": None if C is None or np.isnan(C) else round(float(C), 3),
@@ -200,3 +205,136 @@ def build(q_emb, q_meas, q_motif_flags, context: dict, data=None, lam: float = D
                             "payoff": pay0, "keys": [rows.iloc[i]["key"] for i in base]},
         "changed_by_payoff": swapped_in,
     }
+
+
+# --- Starting from an idea instead of a painting ----------------------------------------
+#
+# A brief (any mix of subject, school, genre, artist, motif and years) selects the works
+# that fit it. With no painting to anchor the room, each work's coherence is how typical
+# it is of the matching set (its mean similarity to the other eligible works), and the
+# eligible pool is the POOL_SIZE works closest to the set's centre. Selection, the
+# visitor payoff and every guardrail are the same as for a painting.
+
+BRIEF_FIELDS = ("subject", "school", "genre", "artist", "motif", "year_from", "year_to")
+MIN_MATCHES = 4   # the smallest room the website offers
+# English words a curator may type, and the Spanish words the catalogue's titles and
+# subjects use for them.
+SUBJECT_SYNONYMS = {
+    "skull": ["calavera", "craneo"], "dog": ["perro"], "dogs": ["perro"], "horse": ["caballo"],
+    "flower": ["flor"], "flowers": ["flor"], "still life": ["bodegon"], "dwarf": ["enano"],
+    "jester": ["bufon"], "virgin": ["virgen"], "saint": ["san ", "santa ", "santo "],
+    "apostle": ["apostol"], "king": ["rey "], "queen": ["reina"], "child": ["nino", "nina"],
+    "magdalene": ["magdalena"], "jerome": ["jeronimo"], "peter": ["pedro"], "paul": ["pablo"],
+    "crucifixion": ["crucifixion", "crucificado"], "annunciation": ["anunciacion"],
+    "sea": ["mar ", "marina"], "battle": ["batalla"], "fruit": ["fruta", "frutas"], "fish": ["pez", "peces"],
+}
+
+
+def _norm(s) -> str:
+    return payoff.norm_name(s) if s else ""
+
+
+def clean_brief(brief: dict | None) -> dict:
+    """Only the known fields, trimmed; empty values dropped."""
+    out = {}
+    for f in BRIEF_FIELDS:
+        v = (brief or {}).get(f)
+        if v is None or (isinstance(v, str) and not v.strip()):
+            continue
+        if f.startswith("year_"):
+            try:
+                out[f] = int(float(v))
+            except (TypeError, ValueError):
+                continue
+        else:
+            out[f] = str(v).strip()[:80]
+    if "year_from" in out and "year_to" in out and out["year_from"] > out["year_to"]:
+        out["year_from"], out["year_to"] = out["year_to"], out["year_from"]
+    return out
+
+
+def _subject_text(data) -> pd.Series:
+    if "_subject_text" not in data:
+        col = data["col"]
+        text = col["title_en"].fillna("") + " | " + col["title_es"].fillna("") + " | " + col["depicts"].fillna("")
+        data["_subject_text"] = " " + text.map(_norm) + " "
+    return data["_subject_text"]
+
+
+def match_brief(brief: dict, data=None) -> np.ndarray:
+    """Row positions in the collection of the works that fit the brief."""
+    data = data or tabular.load()
+    col, b = data["col"], clean_brief(brief)
+    m = np.ones(len(col), dtype=bool)
+    if b.get("school"):
+        m &= (col["school"] == b["school"]).to_numpy()
+    if b.get("genre"):
+        m &= (col["genre"] == b["genre"]).to_numpy()
+    if b.get("motif") and f"m_{b['motif']}" in col:
+        m &= (col[f"m_{b['motif']}"] == 1).to_numpy()
+    if b.get("artist"):
+        a = _norm(b["artist"])
+        m &= col["creator"].fillna("").map(_norm).str.contains(a, regex=False).to_numpy()
+    if "year_from" in b:
+        m &= (col["date_mid"] >= b["year_from"]).to_numpy()
+    if "year_to" in b:
+        m &= (col["date_mid"] <= b["year_to"]).to_numpy()
+    if b.get("subject"):
+        q = _norm(b["subject"])
+        words = [q] + SUBJECT_SYNONYMS.get(q, [])
+        text = _subject_text(data)
+        hit = np.zeros(len(col), dtype=bool)
+        for w in words:
+            hit |= text.str.contains(w, regex=False).to_numpy()
+        m &= hit
+    return np.flatnonzero(m)
+
+
+def brief_label(brief: dict) -> str:
+    """The brief in words, e.g. 'Spanish · Still life · 1600–1700 · with a skull'."""
+    b = clean_brief(brief)
+    parts = []
+    if b.get("subject"):
+        parts.append(f"“{b['subject']}”")
+    parts += [b[f] for f in ("school", "genre") if b.get(f)]
+    if b.get("artist"):
+        parts.append(f"by {b['artist']}")
+    if b.get("motif"):
+        parts.append("with " + b["motif"].replace("_", " "))
+    if "year_from" in b and "year_to" in b:
+        parts.append(f"{b['year_from']}–{b['year_to']}")
+    elif "year_from" in b:
+        parts.append(f"from {b['year_from']}")
+    elif "year_to" in b:
+        parts.append(f"up to {b['year_to']}")
+    return " · ".join(parts) or "The whole collection"
+
+
+def build_from_brief(brief: dict, data=None, lam: float = DEFAULT_LAMBDA, k: int = DEFAULT_K) -> dict:
+    data = data or tabular.load()
+    model = payoff.load()
+    lam = float(np.clip(lam, 0.0, MAX_LAMBDA))
+    k = int(np.clip(k, 3, 8))
+    col = data["col"]
+    idx = match_brief(brief, data)
+    n_match = len(idx)
+    out = {"brief": clean_brief(brief), "label": brief_label(brief), "matches": int(n_match)}
+    if n_match < MIN_MATCHES:
+        return out | {"status": "too_few"}
+    # prefer works whose image can be shown, when there are enough of them
+    shown = (col["public_domain"].to_numpy() & col["thumb_url"].notna().to_numpy())[idx]
+    if shown.sum() >= max(k, MIN_MATCHES):
+        idx = idx[shown]
+    E = data["E"][idx]
+    E = E / np.linalg.norm(E, axis=1, keepdims=True)
+    centre = E.mean(0)
+    centre /= np.linalg.norm(centre)
+    sims = E @ centre
+    pool = np.argsort(-sims)[:POOL_SIZE]
+    idx, sims, E = idx[pool], sims[pool], E[pool]
+    C = _rescale_cos(E @ E.T)
+    np.fill_diagonal(C, 0.0)
+    coh = C.sum(1) / max(len(idx) - 1, 1)          # how typical each work is of the set
+    flags = np.ones(len(data["motif_cols"]), dtype=np.int8)   # report any motif the room shares
+    cap = 8 if out["brief"].get("artist") else MAX_PER_ARTIST   # a brief naming an artist is a monographic show
+    return out | {"status": "ok"} | _assemble(idx, sims, coh, coh, data, model, lam, min(k, len(idx)), flags, cap)

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Collection Scout</title>
-<meta name="description" content="Turn one painting into research leads and an exhibition draft, for curators and researchers working with the Prado collection.">
+<meta name="description" content="Draft an exhibition for the Prado from one painting or from an idea, with research leads and the visitors it could draw.">
 <meta name="theme-color" content="#F4F3F0">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='5' y='4' width='22' height='24' fill='none' stroke='%237A1F2B' stroke-width='3'/%3E%3Crect x='11' y='10' width='10' height='12' fill='%231C1B19'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -94,6 +94,36 @@ p { margin: 0; }
 .upload svg { width: 22px; height: 22px; margin: 0 auto 6px; stroke: currentColor; }
 .hint { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 12.5px; color: var(--muted); padding-top: 14px; }
 
+/* ---------- two ways in ---------- */
+.modes { display: flex; gap: 26px; border-bottom: 1px solid var(--rule); margin-bottom: 22px; }
+.modes button { all: unset; cursor: pointer; font: 500 15.5px/1 var(--sans); padding: 12px 0 13px; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; transition: color .2s, border-color .2s; }
+.modes button:hover { color: var(--ink); }
+.modes button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+.modes button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.idea { background: var(--hang); border-radius: 2px; padding: 28px 28px 22px; display: grid; gap: 24px; }
+.try { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.try .label { margin-right: 6px; }
+.try button { all: unset; cursor: pointer; font-size: 13.5px; padding: 6px 13px; border-radius: 999px; background: var(--surface); border: 1px solid var(--rule); transition: border-color .2s, background .2s; }
+.try button:hover { border-color: var(--ink); }
+.try button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.fields { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 18px 22px; margin: 0; padding: 0; border: 0; }
+.fld { display: grid; gap: 6px; align-content: start; min-width: 0; margin: 0; padding: 0; border: 0; }
+.fld > label, .fld > legend { font-size: 13.5px; font-weight: 600; padding: 0; }
+.fld small { font-size: 12px; color: var(--muted); }
+.fld input, .fld select { width: 100%; height: 42px; padding: 0 12px; border: 1px solid #CFCBC3; border-radius: 3px; background: var(--surface); font-size: 15px; transition: border-color .2s; }
+.fld input:hover, .fld select:hover { border-color: #A9A49B; }
+.fld input:focus-visible, .fld select:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; border-color: transparent; border-radius: 3px; }
+.fld select { -webkit-appearance: none; appearance: none; padding-right: 34px; cursor: pointer; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5l5-5' fill='none' stroke='%237A766F' stroke-width='1.6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; background-size: 11px; }
+.years { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); gap: 8px; align-items: center; font-size: 13.5px; color: var(--muted); }
+.idea-foot { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; border-top: 1px solid rgba(28,27,25,.1); padding-top: 18px; }
+.count { font-size: 14.5px; color: var(--ink-2); }
+.count b { font: 500 21px var(--serif); color: var(--ink); font-variant-numeric: lining-nums tabular-nums; }
+.count.low, .count.low b { color: var(--warn); }
+.idea-foot .acts { display: flex; gap: 10px; flex-wrap: wrap; }
+.brief-ico { width: 40px; height: 40px; display: grid; place-items: center; background: var(--hang); color: var(--ink-2); flex: none; }
+.brief-ico svg { width: 20px; height: 20px; }
+.steps.brief a:not([data-step="exhibit"]), .steps.brief .sep { display: none; }
+
 /* ---------- rail ---------- */
 .rail { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; margin-top: 40px; background: color-mix(in srgb, var(--wall) 92%, transparent); backdrop-filter: saturate(1.1) blur(8px); -webkit-backdrop-filter: saturate(1.1) blur(8px); border-bottom: 1px solid var(--rule); }
 .rail .wrap { display: flex; align-items: center; gap: 18px; padding-block: 10px; }
@@ -122,36 +152,30 @@ p { margin: 0; }
 .fade { transition: opacity .28s var(--ease), transform .28s var(--ease); }
 .swapping .fade { opacity: 0; transform: translateY(6px); }
 
-/* summary */
-.sum { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 48px; align-items: start; }
-.sum-art { background: var(--hang); padding: 32px; display: grid; place-items: center; border-radius: 2px; }
-.sum-art img { max-height: 330px; width: auto; box-shadow: 0 1px 2px rgba(28,27,25,.14), 0 20px 34px -20px rgba(28,27,25,.55); }
-.sum-cap { margin-top: 16px; display: grid; gap: 12px; }
-.sum-cap .cartela i { font-size: 19px; }
+/* the proposal (first section) */
+#exhibit .sec-head h2.pitch-title { font-style: italic; font-size: clamp(2rem, 1.7vw + 1.45rem, 3.1rem); line-height: 1.06; transition: opacity .3s var(--ease); }
+#exhibit .sec-head p { color: var(--muted); font-size: 14.5px; }
+.pitch-title.swap, .wall.swap, .checklist.swap .why { opacity: .35; }
+.lead { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 56px; align-items: start; margin-bottom: 52px; }
+.wall { display: grid; gap: 16px; transition: opacity .3s var(--ease); }
+.wall p { font: 400 19px/1.62 var(--serif); color: var(--ink); max-width: 62ch; }
+.ai-note { font-size: 12.5px; color: var(--muted); margin-top: 4px; max-width: 62ch; }
 .kf { border-top: 1px solid var(--ink); }
-.kf-row { display: grid; grid-template-columns: 140px minmax(0,1fr); gap: 16px; padding-block: 14px; border-bottom: 1px solid var(--rule); align-items: center; }
-.kf-row .main { font: 500 21px/1.2 var(--serif); }
+.kf-row { display: grid; grid-template-columns: 128px minmax(0,1fr); gap: 16px; padding-block: 13px; border-bottom: 1px solid var(--rule); align-items: baseline; }
+.kf-row .main { font: 500 22px/1.2 var(--serif); font-variant-numeric: lining-nums tabular-nums; }
 .kf-row .sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
-.mini { display: flex; gap: 14px; align-items: center; text-decoration: none; min-width: 0; }
-.mini img, .mini .ph { width: 54px; height: 54px; object-fit: cover; flex: none; background: var(--hang); box-shadow: 0 0 0 1px rgba(0,0,0,.05); }
-.plan { margin-top: 64px; }
-.plan-head { display: flex; justify-content: space-between; align-items: end; gap: 20px; flex-wrap: wrap; margin-bottom: 20px; }
-.plan-head .ex-title { margin: 4px 0 0; }
-.plan-nums { display: flex; gap: 28px; flex-wrap: wrap; }
-.plan-nums div { display: grid; gap: 2px; }
-.plan-nums b { font: 500 24px/1 var(--serif); font-variant-numeric: lining-nums tabular-nums; }
-.plan-nums span { font-size: 12.5px; color: var(--muted); }
-.route { display: grid; grid-template-columns: repeat(var(--g, 3), minmax(0,1fr)); background: var(--hang); border-radius: 2px; }
-.grp { padding: 22px 22px 24px; display: grid; gap: 4px; align-content: start; min-width: 0; }
-.grp + .grp { border-left: 1px solid rgba(28,27,25,.1); }
-.grp .when { font-size: 13px; color: var(--ink-2); }
-.grp .thumbs { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-top: 16px; }
-.grp .thumbs a, .grp .thumbs span { display: block; text-decoration: none; }
-.grp .thumbs img { height: 86px; width: auto; box-shadow: 0 1px 2px rgba(28,27,25,.14), 0 10px 18px -12px rgba(28,27,25,.5); }
-.grp .thumbs .yours img { height: 104px; outline: 2px solid var(--accent); outline-offset: 3px; }
-.grp ul { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 4px; font-size: 13px; color: var(--ink-2); }
-.grp ul li b { font-weight: 600; color: var(--ink); }
-.grp ul li.yours { color: var(--accent); font-weight: 600; }
+.sub-sec { margin-top: 72px; }
+.sub-sec > h3 { font-size: clamp(1.35rem, .6vw + 1.15rem, 1.65rem); margin-bottom: 6px; }
+.sub-sec > .sub-lead { font-size: 14.5px; color: var(--ink-2); max-width: 64ch; margin-bottom: 24px; }
+.checklist { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ink); display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); column-gap: 44px; }
+.ck { display: grid; grid-template-columns: 28px 84px minmax(0, 1fr); gap: 16px; padding-block: 18px; border-bottom: 1px solid var(--rule); align-items: start; }
+.ck .n { font: 500 13px/1.6 var(--mono); color: var(--muted); }
+.ck.anchor .n { color: var(--accent); }
+.ck .img { display: block; width: 84px; height: 100px; background: var(--hang); box-shadow: 0 0 0 1px rgba(0,0,0,.05); }
+.ck .img img { width: 100%; height: 100%; object-fit: cover; }
+.ck.anchor .img { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ck .body { display: grid; gap: 8px; min-width: 0; }
+.ck .why { font-size: 14.5px; color: var(--ink-2); transition: opacity .3s var(--ease); }
 .holds { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 0 44px; margin-top: 28px; }
 .hold { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 16px; padding-block: 18px; border-top: 1px solid var(--rule); align-items: start; }
 .hold .pics { display: flex; gap: 5px; }
@@ -321,10 +345,7 @@ input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.15); }
 .range .ln { position: absolute; top: 9px; height: 2px; background: var(--ink); transition: left .5s var(--ease), width .5s var(--ease); }
 .range .pt { position: absolute; top: 4px; width: 12px; height: 12px; border-radius: 50%; background: var(--ink); transform: translateX(-50%); transition: left .5s var(--ease); }
 .range .c0 { position: absolute; top: 2px; width: 2px; height: 16px; background: var(--muted); transform: translateX(-50%); transition: left .5s var(--ease); }
-.labels { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 24px 28px; margin-top: 36px; }
-.labels .cartela { border-top: 1px solid var(--rule); padding-top: 10px; }
-.labels .cartela .n { font: 500 11.5px var(--mono); color: var(--muted); }
-.past { margin-top: 44px; display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.2fr); gap: 48px; }
+.past { margin-top: 40px; display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.2fr); gap: 48px; }
 .past h3 { font-size: 21px; margin-bottom: 6px; }
 .past p { font-size: 14px; color: var(--ink-2); }
 .shows { display: grid; }
@@ -406,16 +427,15 @@ footer { padding-block: 32px 48px; font-size: 12.5px; color: var(--muted); displ
   .sec-head { grid-template-columns: minmax(0,1fr); gap: 8px; }
   .sec-body { margin-left: 0; }
   .cards { grid-template-columns: repeat(3, minmax(0,1fr)); }
-  .labels { grid-template-columns: repeat(3, minmax(0,1fr)); }
   .hidden-cards { grid-template-columns: repeat(2, minmax(0,1fr)); }
   .tiles { grid-template-columns: repeat(3, minmax(0,1fr)); }
   .tile:nth-child(4) { padding-left: 0; border-left: 0; }
   .mon-grid { grid-template-columns: minmax(0,1fr); }
 }
 @media (max-width: 820px) {
-  .sum, .holds { grid-template-columns: minmax(0,1fr); }
-  .route { grid-template-columns: minmax(0,1fr); }
-  .grp + .grp { border-left: 0; border-top: 1px solid rgba(28,27,25,.1); }
+  .holds, .lead, .checklist { grid-template-columns: minmax(0,1fr); }
+  .lead { gap: 32px; }
+  .fields { grid-template-columns: repeat(2, minmax(0,1fr)); }
   .facts { grid-template-columns: minmax(0,1fr); }
   .facts div + div { padding-left: 0; border-left: 0; border-top: 1px solid var(--rule); }
   .intro { grid-template-columns: minmax(0,1fr); gap: 16px; padding-block: 36px 24px; }
@@ -432,9 +452,12 @@ footer { padding-block: 32px 48px; font-size: 12.5px; color: var(--muted); displ
 @media (max-width: 560px) {
   .brand span { display: none; }
   .cards { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 18px; }
-  .labels, .hidden-cards { grid-template-columns: minmax(0,1fr); }
-  .kf-row { grid-template-columns: minmax(0,1fr); gap: 6px; }
-  .sum-art { padding: 20px; }
+  .hidden-cards, .fields { grid-template-columns: minmax(0,1fr); }
+  .kf-row { grid-template-columns: minmax(0,1fr); gap: 4px; }
+  .idea { padding: 22px 16px 18px; margin-inline: -16px; border-radius: 0; }
+  .ck { grid-template-columns: 22px 64px minmax(0,1fr); gap: 12px; }
+  .ck .img { width: 64px; height: 78px; }
+  .wall p { font-size: 17.5px; }
   .pair { grid-template-columns: minmax(0,1fr); }
   .mrow { grid-template-columns: 118px minmax(0,1fr) 40px; }
   .scale { grid-template-columns: 92px minmax(0,1fr); }
@@ -467,42 +490,65 @@ footer { padding-block: 32px 48px; font-size: 12.5px; color: var(--muted); displ
 <main id="view-explore">
   <section class="wrap" aria-labelledby="h-choose">
     <div class="intro">
-      <h1 id="h-choose">Turn one painting into research leads and an exhibition draft.</h1>
-      <p>For curators and researchers working with the Prado's 3,976 imaged paintings. Upload a painting to get its likely school, period and genre, the works in the collection it relates to, and a small exhibition proposal with the visitors it could draw.</p>
+      <h1 id="h-choose">Draft an exhibition from one painting, or from an idea.</h1>
+      <p>For curators and researchers working with the Prado's 3,976 imaged paintings. Start from a painting and get a small show built around it, with the research leads behind it. Or start from an idea (a subject, a school, an artist, an object) and get a room of works that hang together, with the visitors it could draw.</p>
     </div>
     <div class="facts">
       <div><b class="num">45 min → seconds</b><span>A first list of comparable works takes a curator about 45 minutes by hand.</span></div>
       <div><b class="num">58%</b><span>of test paintings handled without review. The rest go to a curator, with the reason.</span></div>
       <div><b class="num">≈ €45k a year</b><span>of expert time saved at 10 queries a day, for under €0.001 per query.</span></div>
     </div>
-    <div class="hangband" id="hangband">
-      <div class="picker" id="picker" role="group" aria-label="Sample paintings"></div>
+    <div class="modes" role="tablist" aria-label="How to start">
+      <button type="button" role="tab" id="tab-painting" aria-selected="true" aria-controls="panel-painting">Start from a painting</button>
+      <button type="button" role="tab" id="tab-idea" aria-selected="false" aria-controls="panel-idea" tabindex="-1">Start from an idea</button>
     </div>
-    <div class="hint"><span>Samples are public-domain works held out from the engine's training data.</span><span>JPEG or PNG, one painting per photo, no people.</span></div>
-    <input type="file" id="upload" accept="image/jpeg,image/png" hidden>
+    <div id="panel-painting" role="tabpanel" aria-labelledby="tab-painting">
+      <div class="hangband" id="hangband">
+        <div class="picker" id="picker" role="group" aria-label="Sample paintings"></div>
+      </div>
+      <div class="hint"><span>Samples are public-domain works held out from the engine's training data.</span><span>JPEG or PNG, one painting per photo, no people.</span></div>
+      <input type="file" id="upload" accept="image/jpeg,image/png" hidden>
+    </div>
+    <div id="panel-idea" role="tabpanel" aria-labelledby="tab-idea" hidden>
+      <form class="idea" id="idea" novalidate>
+        <div class="try" id="try"><span class="label">Try</span></div>
+        <div class="fields">
+          <div class="fld"><label for="f-subject">Subject or character</label><input id="f-subject" type="text" autocomplete="off" placeholder="e.g. Magdalene, San Jerónimo, dog"><small>Searched in titles and catalogued subjects, English or Spanish</small></div>
+          <div class="fld"><label for="f-school">School</label><select id="f-school"><option value="">Any school</option></select></div>
+          <div class="fld"><label for="f-genre">Genre</label><select id="f-genre"><option value="">Any genre</option></select></div>
+          <div class="fld"><label for="f-artist">Artist</label><input id="f-artist" type="text" list="artists" autocomplete="off" placeholder="e.g. Ribera"><datalist id="artists"></datalist></div>
+          <div class="fld"><label for="f-motif">Object or motif</label><select id="f-motif"><option value="">Any object</option></select></div>
+          <fieldset class="fld"><legend>Painted between</legend><div class="years"><input id="f-from" type="number" inputmode="numeric" min="1100" max="1950" step="1" placeholder="1400" aria-label="From year"><span>and</span><input id="f-to" type="number" inputmode="numeric" min="1100" max="1950" step="1" placeholder="1900" aria-label="To year"></div></fieldset>
+        </div>
+        <div class="idea-foot">
+          <span class="count" id="idea-count" aria-live="polite"></span>
+          <span class="acts"><button class="btn" type="button" id="idea-clear">Clear</button><button class="btn solid" type="submit">Draft the exhibition</button></span>
+        </div>
+      </form>
+      <div class="hint"><span>Any mix of fields works. The engine picks the works that hang together best and estimates the visitors.</span></div>
+    </div>
   </section>
 
   <div class="rail" id="rail" hidden>
     <div class="wrap">
       <div class="me" id="rail-me"></div>
       <nav class="steps" id="steps" aria-label="Steps">
-        <a href="#summary" data-step="summary" class="keep"><span>Summary</span></a><i class="sep"></i>
+        <a href="#exhibit" data-step="exhibit" class="keep"><span>Exhibition</span></a><i class="sep"></i>
         <a href="#read" data-step="read"><b>1</b><span>Read</span></a><i class="sep"></i>
         <a href="#place" data-step="place"><b>2</b><span>Place</span></a><i class="sep"></i>
-        <a href="#relate" data-step="relate"><b>3</b><span>Relate</span></a><i class="sep"></i>
-        <a href="#exhibit" data-step="exhibit"><b>4</b><span>Exhibit</span></a>
+        <a href="#relate" data-step="relate"><b>3</b><span>Relate</span></a>
       </nav>
     </div>
   </div>
 
   <div class="wrap" id="results" hidden>
-    <section class="sec" id="summary" aria-labelledby="h-summary">
-      <div class="sec-head"><span class="label">At a glance</span><div><h2 id="h-summary">Summary</h2><p>The key results for this painting on one screen. The four sections below show how each one was reached.</p></div></div>
-      <div class="sec-body fade" id="summary-body"></div>
+    <section class="sec" id="exhibit" aria-labelledby="ex-title">
+      <div class="sec-head"><span class="label">Proposed exhibition</span><div><h2 id="ex-title" class="pitch-title">An exhibition around it</h2><p id="ex-sub"></p></div></div>
+      <div class="sec-body fade" id="exhibit-body"></div>
     </section>
 
     <section class="sec" id="read" aria-labelledby="h-read">
-      <div class="sec-head"><span class="label">1 · Read</span><div><h2 id="h-read">What the engine sees</h2><p>A vision model names the motifs in the picture. The colour and light are measured from the pixels and compared with 60 reference paintings from the collection.</p></div></div>
+      <div class="sec-head"><span class="label">1 · Read</span><div><h2 id="h-read">What the engine sees</h2><p>How the proposal above was reached, step by step. A vision model names the motifs in the picture. The colour and light are measured from the pixels and compared with 60 reference paintings from the collection.</p></div></div>
       <div class="sec-body read fade" id="read-body"></div>
     </section>
 
@@ -516,12 +562,7 @@ footer { padding-block: 32px 48px; font-size: 12.5px; color: var(--muted); displ
       <div class="sec-body fade" id="relate-body"></div>
     </section>
 
-    <section class="sec" id="exhibit" aria-labelledby="h-exhibit">
-      <div class="sec-head"><span class="label">4 · Exhibit</span><div><h2 id="h-exhibit">An exhibition around it</h2><p>A small show for one of the Jerónimos rooms, chosen for how well the works hang together. Give weight to expected visitors and watch the selection change.</p></div></div>
-      <div class="sec-body fade" id="exhibit-body"></div>
-    </section>
-
-    <section class="feedback" aria-labelledby="h-fb">
+    <section class="feedback" id="feedback" aria-labelledby="h-fb">
       <div><h3 id="h-fb">Were these connections useful?</h3><p>Your answer decides how related works are ranked for the next visitor.</p></div>
       <div class="fb" id="fb"></div>
     </section>
@@ -598,7 +639,7 @@ footer { padding-block: 32px 48px; font-size: 12.5px; color: var(--muted); displ
   const ARM = { style: "likely same hand", iconography: "shared motifs", serendipity: "other schools and centuries" };
   const LAMS = [0, .1, .2, .3, .4, .5];
 
-  let SAMPLES = [], W = {}, R = {}, cur = null, state = { id: "n02", lam: .2, k: 6 }, fb = {}, busy = 0;
+  let SAMPLES = [], OPT = null, W = {}, R = {}, cur = null, state = { id: "n02", lam: .2, k: 6, mode: "painting" }, fb = {}, busy = 0;
   const api = async (path, opts) => {
     let r;
     try { r = await fetch(path, opts); } catch { throw Object.assign(new Error("The engine can't be reached. Check your connection and try again."), { status: 0 }); }
@@ -682,87 +723,253 @@ footer { padding-block: 32px 48px; font-size: 12.5px; color: var(--muted); displ
       $("#back") && ($("#back").onclick = () => { if (cur.id && SAMPLES.some(x => x.id === cur.id)) markPicked(cur.id); $("#results").hidden = true; show(cur, true); });
     }
   }
-  const jump = () => setTimeout(() => $("#summary").scrollIntoView({ behavior: reduce ? "auto" : "smooth" }), 60);
+  const jump = () => setTimeout(() => $("#exhibit").scrollIntoView({ behavior: reduce ? "auto" : "smooth" }), 60);
   const ex = () => cur;
 
   function renderAll() {
     const e = ex();
-    renderRail(e); renderRead(e); renderPlace(e); renderRelate(e); renderExhibit(e, true); renderSummary(e); renderFeedback(e);
+    const brief = isBrief(e);
+    ["read", "place", "relate", "feedback"].forEach(id => { $("#" + id).hidden = brief; });
+    $("#steps").classList.toggle("brief", brief);
+    renderRail(e); renderPitch(e, true);
+    if (!brief) { renderRead(e); renderPlace(e); renderRelate(e); renderFeedback(e); }
   }
 
   function renderRail(e) {
+    if (isBrief(e)) {
+      $("#rail-me").innerHTML = `<span class="brief-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3Z"/></svg></span><div><i>${esc(e.label)}</i><span>Your idea · ${int(e.matches)} works in the collection fit it</span></div>`;
+      return;
+    }
     const d = e.decision;
     const status = d.out_of_scope ? ["var(--accent)", "Not recognised as a painting"] : d.review ? ["var(--warn)", "Sent to a curator"] : ["var(--ok)", "Ready to use as a research lead"];
     $("#rail-me").innerHTML = `<img src="${e.thumb || e.img.src}" alt=""><div><i>${esc(e.title)}</i><span><i class="status-dot" style="display:inline-block;background:${status[0]};margin-right:6px;vertical-align:1px"></i>${status[1]}${e.request_id ? "" : " · saved example"}</span></div>`;
   }
 
-  /* ---------------- summary ---------------- */
-  function verdict(d) {
-    if (d.out_of_scope) return `<span class="pill warn"><i class="status-dot"></i>Not recognised as a painting</span>`;
-    if (d.review) return `<span class="pill warn"><i class="status-dot"></i>Sent to a curator</span>`;
-    return `<span class="pill ok"><i class="status-dot"></i>Ready to use as a research lead</span>`;
-  }
+  /* ---------------- the proposed exhibition (first section) ---------------- */
   const thumb = (key, cls = "") => { const w = W[key]; return w && w.img ? `<img src="${w.img.src}" alt="${esc(w.title)}" class="${cls}" loading="lazy">` : `<span class="ph"></span>`; };
-  const mini = (key, sub) => { const w = W[key];
-    return `<a class="mini" href="${esc(w.page || "#")}" target="_blank" rel="noopener">${thumb(key)}<span class="cartela"><b>${esc(w.creator || "Anonymous")}</b><i>${esc(w.title || "Untitled")}</i><span class="meta num">${sub}</span></span></a>`; };
   const tt = key => `<i>${esc(W[key].title || "Untitled")}</i>`;
+  const by = key => esc(W[key].creator || "an anonymous painter");
+  const isBrief = e => !!e && e.mode === "brief";
+  const vkey = () => `${state.lam.toFixed(1)}_${state.k}`;
+  const andList = a => a.length < 2 ? (a[0] || "") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
+  const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
+  const NUM = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
+  const words = n => NUM[n] || String(n);
+  const isSample = e => !!e.id && SAMPLES.some(s => s.id === e.id) && e.creator !== "Not a painting";
+  const anchorName = e => isSample(e) ? `${e.title}, by ${e.creator}` : "your painting";
+  const chrono = v => [...v.works].sort((a, b) => (W[a.key].date ?? 9999) - (W[b.key].date ?? 9999));
+  const centreKey = (e, v) => isBrief(e) && v.central ? v.central[0] : null;
+  const pitchFor = (e, v) => pitchCache[pitchSig(e, v)];
 
-  function renderSummary(e) {
-    const d = e.decision, box = $("#summary-body");
-    const art = `<div><figure class="sum-art" style="margin:0"><img src="${e.img.src}" alt="${esc(e.title)}"></figure>
-      <div class="sum-cap"><span class="cartela"><b>${esc(e.creator)}</b><i>${esc(e.title)}</i><span class="meta num">${esc(e.date || "")}${e.catno ? ` · <span class="mono">${e.catno}</span>` : ""}</span></span>${verdict(d)}</div></div>`;
-    if (d.out_of_scope) {
-      box.innerHTML = `<div class="sum">${art}<div class="kf"><div class="kf-row"><span class="label">Result</span><div><div class="main">No leads and no exhibition</div><div class="sub">Nothing in the collection resembles this image (closest match ${e.top_cos.toFixed(2)}). A curator will look at it.</div></div></div>
-        <div class="kf-row"><span class="label">What to do</span><div><div class="sub" style="font-size:14.5px;color:var(--ink-2)">Upload a photo of a single painting, taken straight on, with the frame cropped out.</div></div></div></div></div>`;
+  function facts(e, v) {
+    const ws = v.works.map(w => W[w.key]), n = ws.length;
+    const mode = f => { const m = {}; ws.forEach(w => { if (w[f]) m[w[f]] = (m[w[f]] || 0) + 1; }); return Object.entries(m).sort((a, b) => b[1] - a[1])[0] || ["", 0]; };
+    const yrs = ws.map(w => w.date).filter(Boolean);
+    const schools = Object.entries(ws.reduce((m, w) => (w.school && (m[w.school] = (m[w.school] || 0) + 1), m), {})).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+    return { n, genre: mode("genre"), school: mode("school"), y0: yrs.length ? Math.min(...yrs) : null, y1: yrs.length ? Math.max(...yrs) : null, schools,
+      motifs: Object.keys(v.motifs || {}).map(m => motif(m).toLowerCase()),
+      disc: v.works.filter(w => w.role.startsWith("discovery")).length };
+  }
+  const spanText = F => F.y0 == null ? "Undated" : F.y0 === F.y1 ? String(F.y0) : `${F.y0}–${F.y1}`;
+
+  // The page's own text: shown at once, and kept when the drafted wall text is unavailable.
+  function plainWall(e, v, F) {
+    const [g, gN] = F.genre, [sc, sN] = F.school, half = Math.ceil(F.n / 2);
+    const p1 = isBrief(e)
+      ? `This room starts from an idea: ${esc(briefProse(e.brief))}. ${int(e.matches)} works in the collection fit it. These ${words(F.n)} were chosen because they hang together best, and because together they can hold a room for ${v.days} days.`
+      : `This room is built around ${esc(anchorName(e))}. The ${words(F.n)} works beside it come from the thirty in the collection most closely connected to it, chosen for how well they answer it and each other.`;
+    const kind = gN >= half ? `${esc(g.toLowerCase())} paintings` : "paintings";
+    const school = sN >= half ? ` of the ${esc(sc)} school` : F.schools.length > 1 ? ` from the ${esc(andList(F.schools))} schools` : "";
+    const when = F.y0 == null ? "" : F.y0 === F.y1 ? `, all from ${F.y0}` : `, painted between ${F.y0} and ${F.y1}`;
+    const p2 = [`${gN >= half || sN >= half ? "Most are" : "They are"} ${kind}${school}${when}.`,
+      F.motifs.length ? `The same motifs come back from picture to picture: ${esc(andList(F.motifs))}.` : "",
+      F.disc ? `${cap(words(F.disc))} ${F.disc === 1 ? "has" : "have"} no Wikipedia article in any language, so for most visitors ${F.disc === 1 ? "it" : "they"} will be a discovery.` : ""].filter(Boolean).join(" ");
+    return [p1, p2];
+  }
+  function plainWhy(e, v, r) {
+    const bits = [];
+    if (!isBrief(e)) bits.push(r.link >= .5 ? `Probably by the same hand as ${isSample(e) ? "the starting painting" : "your painting"} (${pct(r.link)})` : `${r.cos >= .75 ? "Very close" : "Close"} in look to ${isSample(e) ? "the starting painting" : "your painting"} (${r.cos.toFixed(2)} similarity)`);
+    else bits.push(r.key === centreKey(e, v) ? "The most typical work of the set, so it holds the centre of the room" : r.coh >= .62 ? "Squarely within the idea, and close in look to the others" : "A looser fit that widens the idea");
+    if (r.role.startsWith("discovery")) bits.push("a lesser-known work with no Wikipedia article");
+    else if (r.role === "well-known") bits.push("a well-known work that will draw visitors in");
+    if ((v.changed || []).includes(r.key)) bits.push("brought in by the visitor weight");
+    return bits.join("; ") + ".";
+  }
+
+  function renderPitch(e, fresh) {
+    const box = $("#exhibit-body"), brief = isBrief(e);
+    if (!brief && e.decision.out_of_scope) {
+      $("#ex-title").textContent = "No exhibition for this image"; $("#ex-sub").textContent = "";
+      box.innerHTML = `<div class="kf" style="max-width:720px"><div class="kf-row"><span class="label">Why</span><div><div class="sub" style="font-size:15px;color:var(--ink-2)">Nothing in the collection resembles this image (closest match ${e.top_cos.toFixed(2)}), so it can't anchor a show. A curator will look at it.</div></div></div>
+        <div class="kf-row"><span class="label">What to do</span><div><div class="sub" style="font-size:15px;color:var(--ink-2)">Upload a photo of a single painting, taken straight on, with the frame cropped out. Or start from an idea instead.</div></div></div></div>`;
       return;
     }
-    const c = e.context, top = e.related[0], hid = e.hidden.find(h => !top || h.key !== top.key) || e.hidden[0];
-    const tags = Object.entries(e.motifs.tags || {}).sort((a, b) => b[1] - a[1]).slice(0, 5);
-    const reason = d.review ? `<div class="sub" style="color:var(--warn)">Check before relying on it: ${esc(d.reasons.map(r => r.replace(/\s*\(.*\)/, "")).join("; "))}.</div>` : "";
-    const kf = `<div class="kf">
-      <div class="kf-row"><span class="label">Most likely</span><div><div class="main">${esc(c.school.label)} · ${periodText(c.period.label)} · ${esc(c.genre.label)}</div><div class="sub num">Confidence ${d.confidence.toFixed(2)}; below 0.50 a curator checks it</div>${reason}</div></div>
-      <div class="kf-row"><span class="label">Strongest lead</span><div>${top ? mini(top.key, `${W[top.key].date || "Undated"} · ${top.cos.toFixed(2)} look alike · ${pct(top.link)} same hand`) : "None"}</div></div>
-      <div class="kf-row"><span class="label">Hidden connection</span><div>${hid ? mini(hid.key, `${W[hid.key].date || "Undated"} · ${esc((hid.why || "").replace("≥100 years apart", "100+ years apart").replace("other school", "other school"))}`) + (e.hidden.length > 1 ? `<div class="sub" style="margin-top:8px">and ${e.hidden.length - 1} more in Relate</div>` : "") : `<div class="sub" style="font-size:14.5px;color:var(--ink-2)">None: its closest matches share its school and century.</div>`}</div></div>
-      <div class="kf-row"><span class="label">Motifs</span><div>${tags.length ? `<span class="chips">${tags.map(([k]) => `<span class="chip">${motif(k)}</span>`).join("")}</span>` : `<div class="sub" style="font-size:14.5px;color:var(--ink-2)">None clearly visible</div>`}</div></div>
+    const v = e.variants[vkey()];
+    if (!v) {
+      if (!Object.keys(e.variants || {}).length) { box.innerHTML = `<p class="empty" style="max-width:60ch">No exhibition proposed for this result.</p>`; return; }
+      if (e.expired || e.vError) { exhibitError(e); return; }
+      loadVariant(e, vkey());
+      if (fresh || !box.querySelector(".hang")) { box.innerHTML = `<p class="empty" style="max-width:60ch">Arranging the exhibition…</p>`; }
+      else { box.querySelector(".room").classList.add("busy"); syncControls(); }
+      return;
+    }
+    if (fresh || !box.querySelector(".hang")) {
+      box.innerHTML = `
+        <div id="ex-flag"></div>
+        <div class="lead"><div><div class="wall" id="ex-wall"></div><p class="ai-note" id="ex-wnote"></p></div><div id="ex-glance"></div></div>
+        <div class="controls">
+          <div class="ctl"><label for="lam">Weight on expected visitors <span class="num" id="lam-v"></span></label>
+            <input type="range" id="lam" min="0" max="0.5" step="0.1" value="${state.lam}" aria-describedby="lam-ends">
+            <div class="range-ends" id="lam-ends"><span>Curatorial only</span><span>Visitors weigh as much as coherence</span></div></div>
+          <div class="ctl"><span class="lab" id="k-l">Works</span><div class="seg" role="group" aria-labelledby="k-l" id="kseg">${[4, 5, 6, 7, 8].map(k => `<button type="button" data-k="${k}" aria-pressed="${k === state.k}">${k}</button>`).join("")}</div></div>
+        </div>
+        <div id="ex-note"></div>
+        <div class="room"><div class="hang" id="hang"></div>
+          <div class="legend"><span><i class="flag-s"></i>Chosen because of the visitor weight</span><span>Numbers follow the checklist below, earliest first</span></div></div>
+        <div class="sub-sec"><h3>Why these works hang together</h3><p class="sub-lead">What the engine found when it compared the chosen works with each other.</p><div class="holds" id="ex-holds"></div></div>
+        <div class="sub-sec"><h3>Checklist</h3><p class="sub-lead" id="ex-list-lead"></p><ol class="checklist" id="ex-list"></ol></div>
+        <div class="sub-sec"><h3>Will it draw visitors?</h3><p class="sub-lead">The estimate for a ${v.days}-day run in Sala C or D, and what changes when visitors weigh in the choice.</p><div class="stats" id="stats"></div><div class="past" id="past"></div></div>`;
+      const lam = $("#lam");
+      lam.addEventListener("input", () => { state.lam = Math.round(+lam.value * 10) / 10; renderPitch(ex(), false); });
+      $("#kseg").addEventListener("click", ev => { const b = ev.target.closest("button"); if (!b) return; state.k = +b.dataset.k; renderPitch(ex(), false); });
+    }
+    box.querySelector(".room").classList.remove("busy"); $("#ex-note").innerHTML = "";
+    syncControls();
+
+    const F = facts(e, v), P = pitchFor(e, v), L = chrono(v), c = centreKey(e, v), changed = new Set(v.changed || []);
+    const num = key => L.findIndex(r => r.key === key) + 1;
+
+    // head + wall text
+    $("#ex-title").textContent = P ? P.title : v.theme.replace(/; shared motifs:.*/, "");
+    $("#ex-sub").textContent = `${F.n} works${brief ? "" : " around your painting"} · Sala C or D, Jerónimos building · ${v.days} days`;
+    $("#ex-flag").innerHTML = !brief && e.decision.review ? `<div class="banner"><i class="status-dot"></i><span>The engine is unsure about this painting (${esc(e.decision.reasons.map(r => r.replace(/\s*\(.*\)/, "")).join("; "))}). Treat this proposal as a starting point and check step 2, Place, before relying on it.</span></div>` : "";
+    const paras = P ? P.wall_text.split(/\n\s*\n/).map(t => esc(t.trim())).filter(Boolean) : plainWall(e, v, F);
+    $("#ex-wall").innerHTML = paras.map(t => `<p>${t}</p>`).join("");
+    $("#ex-wnote").textContent = P ? "Title, wall text and the line under each work: drafted by Gemini from the catalogue records of these works. Edit before use." : "Drafting the wall text…";
+    const c0 = v.capture != null ? `${(v.capture * 100).toFixed(1)}% of museum visitors` : "";
+    $("#ex-glance").innerHTML = `<div class="kf">
+      <div class="kf-row"><span class="label">Works</span><div><div class="main">${brief ? F.n : F.n + " + yours"}</div><div class="sub">${brief ? `chosen from ${int(e.matches)} that fit the idea` : "from the 30 most connected to it"}</div></div></div>
+      <div class="kf-row"><span class="label">Painted</span><div><div class="main">${spanText(F)}</div><div class="sub">${F.schools.length ? esc(andList(F.schools)) + (F.schools.length > 1 ? " schools" : " school") : "School not recorded"}</div></div></div>
+      <div class="kf-row"><span class="label">Expected visitors</span><div><div class="main">${int(v.visitors)}</div><div class="sub num">80% range ${int(v.lo80)}–${int(v.hi80)}${c0 ? " · " + c0 : ""}</div></div></div>
+      <div class="kf-row"><span class="label">Coherence</span><div><div class="main">${v.coherence.toFixed(2)}</div><div class="sub">how closely the works relate, 0 to 1</div></div></div>
+      <div class="kf-row"><span class="label">Lesser-known</span><div><div class="main">${F.disc} of ${F.n}</div><div class="sub">no Wikipedia article in any language</div></div></div>
     </div>`;
 
-    const v = e.variants[`${state.lam.toFixed(1)}_${state.k}`];
-    let plan = "";
-    if (v) {
-      const n = v.works.length, keys = v.works.map(w => w.key), ws = keys.map(k => W[k]);
-      const mode = f => { const m = {}; ws.forEach(w => { if (w[f]) m[w[f]] = (m[w[f]] || 0) + 1; }); return Object.entries(m).sort((a, b) => b[1] - a[1])[0] || ["", 0]; };
-      const [g, gN] = mode("genre"), [sc, sN] = mode("school");
-      const yrs = ws.map(w => w.date).filter(Boolean), y0 = Math.min(...yrs), y1 = Math.max(...yrs);
-      const [p0, p1] = periodSpan(c.period.label);
-      const groups = [
-        { name: "Earlier", keys: keys.filter(k => W[k].date && W[k].date < p0) },
-        { name: `Same period as yours`, keys: keys.filter(k => !W[k].date || (W[k].date >= p0 && W[k].date < p1)), yours: true },
-        { name: "Later", keys: keys.filter(k => W[k].date && W[k].date >= p1) },
-      ].filter(gr => gr.keys.length || gr.yours);
-      const span = ks => { const ys = ks.map(k => W[k].date).filter(Boolean); return ys.length ? (Math.min(...ys) === Math.max(...ys) ? `${ys[0]}` : `${Math.min(...ys)}–${Math.max(...ys)}`) : ""; };
-      const route = groups.map(gr => { const ks = [...gr.keys].sort((a, b) => (W[a].date || 9999) - (W[b].date || 9999));
-        return `<div class="grp"><span class="label">${gr.name}</span><span class="when num">${gr.yours ? periodText(c.period.label) + " (predicted)" : span(ks)}</span>
-          <div class="thumbs">${gr.yours ? `<span class="yours"><img src="${e.img.src}" alt="Your painting"></span>` : ""}${ks.map(k => `<a href="${esc(W[k].page || "#")}" target="_blank" rel="noopener" title="${esc(W[k].title)}">${thumb(k)}</a>`).join("")}</div>
-          <ul>${gr.yours ? `<li class="yours">Your painting</li>` : ""}${ks.map(k => `<li><b>${esc(W[k].creator || "Anonymous")}</b>, ${W[k].date || "undated"}</li>`).join("")}</ul></div>`; }).join("");
-      const closest = [...v.works].sort((a, b) => b.cos - a.cos)[0];
-      const mot = Object.entries(v.motifs || {}).map(([m, k]) => `${motif(m).toLowerCase()} (${k})`).join(", ");
-      const lead = [gN >= 2 ? `${gN} of ${n} are ${esc(g.toLowerCase())}` : "", sN >= 2 ? `${sN} of ${n} are ${esc(sc)}` : ""].filter(Boolean).join(", ");
-      const theme = `${lead ? lead + ", all" : "All"} painted ${y0}–${y1}. ${v.dark} of ${n} are darker than the collection's typical painting${mot ? `; motifs that recur: ${esc(mot)}` : ""}.`;
-      plan = `<div class="plan">
-        <div class="plan-head"><div><span class="label">Proposed exhibition</span><h3 class="ex-title">${esc(v.theme.replace(/; shared motifs:.*/, ""))}</h3></div>
-          <div class="plan-nums"><div><b class="num">${n + 1}</b><span>works with yours</span></div><div><b class="num">${int(v.visitors)}</b><span>expected visitors, ${v.days} days</span></div><div><b class="num">${v.coherence.toFixed(2)}</b><span>coherence, 0 to 1</span></div></div></div>
-        <div class="route" style="--g:${groups.length}">${route}</div>
-        <div class="holds">
-          <div class="hold"><div class="pics">${keys.slice(0, 3).map(k => thumb(k)).join("")}</div><div><h4>Common thread</h4><p>${theme}</p></div></div>
-          <div class="hold"><div class="pics"><img src="${e.img.src}" alt="">${thumb(closest.key)}</div><div><h4>Closest to your painting</h4><p>${tt(closest.key)} by ${esc(W[closest.key].creator || "an anonymous painter")} (${closest.cos.toFixed(2)} visual similarity). Hang it next to yours.</p></div></div>
-          <div class="hold"><div class="pics">${thumb(v.pair[0])}${thumb(v.pair[1])}</div><div><h4>Most alike pair</h4><p>${tt(v.pair[0])} and ${tt(v.pair[1])} are the two most similar works in the room (${v.pair[2].toFixed(2)}). They read well side by side.</p></div></div>
-          <div class="hold"><div class="pics">${thumb(v.outlier[0])}</div><div><h4>Counterpoint</h4><p>${tt(v.outlier[0])} is the least like the rest (${v.outlier[1].toFixed(2)} on average). It widens the argument; leave it out for a tighter room.</p></div></div>
-        </div>
-        <a class="more" href="#exhibit" id="to-exhibit">Adjust the exhibition<span aria-hidden="true">→</span></a>
-      </div>`;
-    }
-    box.innerHTML = `<div class="sum">${art}${kf}</div>${plan}`;
-    const ln = $("#to-exhibit"); if (ln) ln.onclick = ev => { ev.preventDefault(); $("#exhibit").scrollIntoView({ behavior: reduce ? "auto" : "smooth" }); };
+    // hang: earliest on the left, the anchor (your painting, or the centrepiece) in the middle
+    const hang = $("#hang"), A = innerWidth < 560 ? 9000 : 15500;
+    const before = new Map(); hang.querySelectorAll(".work").forEach(n => before.set(n.dataset.key, n.getBoundingClientRect()));
+    const rest = L.map(r => r.key).filter(k => k !== c), mid = Math.ceil(rest.length / 2);
+    const order = [...rest.slice(0, mid), brief ? c : "__anchor", ...rest.slice(mid)].filter(Boolean);
+    const want = new Set(order);
+    hang.querySelectorAll(".work").forEach(n => { if (!want.has(n.dataset.key)) n.remove(); });
+    order.forEach(key => {
+      let n = hang.querySelector(`.work[data-key="${key}"]`);
+      const yours = key === "__anchor", big = yours || key === c, w = yours ? null : W[key], im = yours ? e.img : w.img;
+      const ar = im ? im.w / im.h : .8, area = big ? A * 1.9 : A;
+      const cw = Math.round(Math.sqrt(area * ar)), ch = Math.round(Math.sqrt(area / ar));
+      if (!n) {
+        n = el(yours ? "div" : "a", { class: "work" + (before.size ? " enter" : ""), "data-key": key });
+        if (!yours) { n.href = w.page || "#"; n.target = "_blank"; n.rel = "noopener"; n.title = `${w.title} · ${w.creator || "Anonymous"}`; }
+        n.innerHTML = `<span class="canvas">${im ? `<img src="${im.src}" alt="${esc(yours ? e.title : w.title)}" loading="lazy">` : `<span class="ph">Image not shown</span>`}</span><span class="n"></span>`;
+      }
+      n.classList.toggle("anchor", big);
+      n.querySelector(".canvas").style.cssText = `width:${cw}px;height:${ch}px`;
+      const f = n.querySelector(".flag"); if (f) f.remove();
+      if (!yours && changed.has(key)) n.querySelector(".canvas").appendChild(el("span", { class: "flag", "aria-label": "chosen because of the visitor weight" }, "+"));
+      n.querySelector(".n").textContent = yours ? "Your painting" : key === c ? `Centrepiece · ${num(key)}` : String(num(key));
+      hang.appendChild(n);
+    });
+    if (!reduce && before.size) {
+      hang.querySelectorAll(".work").forEach(n => {
+        const b = before.get(n.dataset.key), a = n.getBoundingClientRect();
+        if (b) n.animate([{ transform: `translate(${b.left - a.left}px, ${b.top - a.top}px)` }, { transform: "none" }], { duration: 480, easing: "cubic-bezier(.2,.7,.2,1)" });
+        else { n.classList.remove("enter"); n.animate([{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { duration: 420, delay: 120, easing: "cubic-bezier(.2,.7,.2,1)", fill: "backwards" }); }
+      });
+    } else hang.querySelectorAll(".enter").forEach(n => n.classList.remove("enter"));
+
+    // why it hangs together
+    const [g, gN] = F.genre, [sc, sN] = F.school;
+    const lead = [gN >= 2 ? `${gN} of ${F.n} are ${esc(g.toLowerCase())}` : "", sN >= 2 ? `${sN} of ${F.n} are ${esc(sc)}` : ""].filter(Boolean).join(", ");
+    const mot = Object.entries(v.motifs || {}).map(([m, k]) => `${motif(m).toLowerCase()} (${k})`).join(", ");
+    const thread = `${lead ? lead + "; all" : "All"} painted ${F.y0 == null ? "at unknown dates" : spanText(F)}. ${v.dark} of ${F.n} are darker than the collection's typical painting${mot ? `. Motifs that recur: ${esc(mot)}` : ""}.`;
+    const closest = [...v.works].sort((a, b) => b.cos - a.cos)[0];
+    const second = brief
+      ? `<div class="hold"><div class="pics">${thumb(c)}</div><div><h4>Centrepiece</h4><p>${tt(c)} by ${by(c)} is the most typical work of the set (${v.central[1].toFixed(2)} average similarity to the others). Hang it at the centre and let the rest answer it.</p></div></div>`
+      : `<div class="hold"><div class="pics"><img src="${e.img.src}" alt="">${thumb(closest.key)}</div><div><h4>Closest to your painting</h4><p>${tt(closest.key)} by ${by(closest.key)} (${closest.cos.toFixed(2)} visual similarity). Hang it next to yours.</p></div></div>`;
+    $("#ex-holds").innerHTML = `
+      <div class="hold"><div class="pics">${L.slice(0, 3).map(r => thumb(r.key)).join("")}</div><div><h4>Common thread</h4><p>${thread}</p></div></div>
+      ${second}
+      ${v.pair ? `<div class="hold"><div class="pics">${thumb(v.pair[0])}${thumb(v.pair[1])}</div><div><h4>Most alike pair</h4><p>${tt(v.pair[0])} and ${tt(v.pair[1])} are the two most similar works in the room (${v.pair[2].toFixed(2)}). They read well side by side.</p></div></div>` : ""}
+      <div class="hold"><div class="pics">${thumb(v.outlier[0])}</div><div><h4>Counterpoint</h4><p>${tt(v.outlier[0])} is the least like the rest (${v.outlier[1].toFixed(2)} on average). It widens the argument; leave it out for a tighter room.</p></div></div>`;
+
+    // checklist, earliest first
+    $("#ex-list-lead").textContent = `Every work in the room, earliest first, with what it adds. Titles link to the image record.${brief ? "" : " Your painting hangs at the centre."}`;
+    const yoursRow = brief ? "" : `<li class="ck anchor"><span class="n" aria-hidden="true">◆</span><span class="img"><img src="${e.thumb || e.img.src}" alt=""></span><div class="body"><span class="cartela"><b>${isSample(e) ? esc(e.creator) : "Your painting"}</b><i>${esc(isSample(e) ? e.title : "Uploaded photo")}</i><span class="meta">Predicted ${esc(e.context.school.label)} · ${periodText(e.context.period.label)} · ${esc(e.context.genre.label)}</span></span><p class="why">The starting point. The room is built around it and it hangs at the centre.</p></div></li>`;
+    $("#ex-list").innerHTML = yoursRow + L.map((r, i) => { const w = W[r.key];
+      const role = r.role.startsWith("discovery") ? `<span class="chip ok">Lesser-known</span>` : r.role === "well-known" ? `<span class="chip">Well-known</span>` : "";
+      const chips = (r.key === c ? `<span class="chip accent">Centrepiece</span>` : "") + role + (changed.has(r.key) ? `<span class="chip accent">Chosen for visitors</span>` : "");
+      const why = P && P.why && P.why[r.key] ? esc(P.why[r.key]) : plainWhy(e, v, r);
+      return `<li class="ck" data-key="${r.key}"><span class="n num">${i + 1}</span><a class="img" href="${esc(w.page || "#")}" target="_blank" rel="noopener" aria-label="${esc(w.title || "Untitled")}, image record">${thumb(r.key)}</a>
+        <div class="body"><span class="cartela"><b>${esc(w.creator || "Anonymous")}</b><i>${esc(w.title || "Untitled")}</i><span class="meta num">${w.date || "Undated"}${w.school ? " · " + esc(w.school) : ""}${w.catno ? ` · <span class="mono">${w.catno}</span>` : ""}</span></span>
+        <p class="why">${why}</p>${chips ? `<span class="chips">${chips}</span>` : ""}</div></li>`; }).join("");
+
+    // visitors
+    const dc = v.coherence - v.coherence0, dv = v.visitors - v.visitors0;
+    const lo = Math.min(v.lo80, v.visitors0) * .9, hi = Math.max(v.hi80, v.visitors0) * 1.05, xr = x => ((x - lo) / (hi - lo) * 100).toFixed(2);
+    const delta = (x, f, unit) => state.lam === 0 ? `<span class="delta same">Curatorial-only selection</span>` : Math.abs(x) < (unit ? 50 : .0005) ? `<span class="delta same">Same as curatorial only</span>` : `<span class="delta ${x > 0 ? "up" : "down"}">${x > 0 ? "+" : "−"}${f(Math.abs(x))} vs curatorial only</span>`;
+    $("#stats").innerHTML = `
+      <div class="stat"><span class="label">Coherence</span><span class="big-n">${v.coherence.toFixed(2)}</span><span class="sub">How closely the works relate to ${brief ? "the idea" : "your painting"} and to each other, 0 to 1</span>${delta(dc, x => x.toFixed(3))}</div>
+      <div class="stat"><span class="label">Expected visitors</span><span class="big-n num">${int(v.visitors)}</span>
+        <div class="range" aria-hidden="true"><i class="ln" style="left:${xr(v.lo80)}%;width:${xr(v.hi80) - xr(v.lo80)}%"></i><i class="c0" style="left:${xr(v.visitors0)}%"></i><i class="pt" style="left:${xr(v.visitors)}%"></i></div>
+        <span class="sub num">80% range ${int(v.lo80)}–${int(v.hi80)}. Grey tick: curatorial only, ${int(v.visitors0)}</span>${delta(dv, x => int(Math.round(x)), true)}</div>
+      <div class="stat"><span class="label">Share of museum visitors</span><span class="big-n num">${(v.capture * 100).toFixed(1)}%</span><span class="sub num">of the ${int(v.traffic)} people expected at the Prado over the run</span>${delta((v.capture - v.capture0) * 100, x => x.toFixed(1) + " pts")}</div>`;
+    const past = (v.past || []).map(p => `<div class="show"><i>${esc(p.title)}</i><span class="v num">${int(p.visitors)}</span><span class="d num">${p.vs_expected >= 0 ? "+" : "−"}${Math.abs(Math.round(p.vs_expected * 100))}%</span></div>`).join("");
+    $("#past").innerHTML = `<div><h3>Closest past Prado shows</h3><p>Exhibitions with similar content that the museum counted in the same rooms, 2022–2025. The right column compares each with what its room and run length predicted.</p>
+      <p class="guard">${brief ? "Only works that fit the idea, and the 30 closest to its centre, are eligible" : "Only the 30 works most connected to your painting are eligible"}, so the visitor weight cannot bring in an unrelated famous picture. It is capped at half the score, with at most three works per artist${brief && e.brief.artist ? " (lifted here, since the idea names the artist)" : ""} and at least one lesser-known work. The visitor estimate comes from 16 counted shows and is typically off by about a quarter: read it as an order of magnitude. Famous names did not draw more visitors within a room, so fame is not rewarded.</p></div>
+      <div><div class="show" style="border-bottom:1px solid var(--ink);padding-block:0 8px"><span class="label">Exhibition</span><span class="label" style="text-align:right">Visitors</span><span class="label" style="text-align:right;width:64px">vs room</span></div><div class="shows">${past}</div></div>`;
+
+    if (!P) loadPitch(e, v);
+  }
+  function syncControls() {
+    const lam = $("#lam"); if (!lam) return;
+    lam.value = state.lam; lam.style.setProperty("--p", (state.lam / .5 * 100) + "%");
+    $("#lam-v").textContent = state.lam === 0 ? "0 · none" : state.lam.toFixed(1);
+    $("#kseg").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.k === state.k)));
+  }
+
+  /* ---------------- drafted wall text (Gemini, via /api/pitch) ---------------- */
+  const pitchCache = {}, pitchFailed = {};
+  let pTimer = null;
+  const pitchSig = (e, v) => (isBrief(e) ? "b:" + e.label : "p:" + (e.request_id || e.id)) + "|" + v.works.map(w => w.key).sort().join(",");
+  function loadPitch(e, v) {
+    const sig = pitchSig(e, v);
+    if (pitchFailed[sig]) { $("#ex-wnote").textContent = "Wall text written from the catalogue records."; return; }
+    clearTimeout(pTimer);
+    pTimer = setTimeout(async () => {
+      const brief = isBrief(e), extras = {};
+      v.works.forEach(r => {
+        const x = {};
+        if (r.role.startsWith("discovery")) x.lesser_known = "no Wikipedia article in any language";
+        if (r.role === "well-known") x.well_known = true;
+        if (brief && r.key === centreKey(e, v)) x.centrepiece = true;
+        if (!brief) { x.likely_same_hand_as_starting_painting = r.link >= .5; x.visual_similarity_to_starting_painting = r.cos >= .75 ? "high" : "medium"; }
+        extras[r.key] = x;
+      });
+      const anchor = brief ? null : {
+        title: isSample(e) ? e.title : "unknown (a photo the user uploaded)", artist: isSample(e) ? e.creator : "unknown",
+        predicted_school: e.context.school.label, predicted_period: e.context.period.label, predicted_genre: e.context.genre.label,
+        motifs_seen: Object.keys(e.motifs.tags || {}).map(motif).join(", ") || "none" };
+      let p = null;
+      try { p = await api("api/pitch", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ keys: v.works.map(w => w.key), extras, anchor, brief: brief ? e.label : null }) }); } catch { p = null; }
+      if (p && (p.status === "ok" || p.status === "cached")) pitchCache[sig] = p; else pitchFailed[sig] = true;
+      if (cur !== e || e.variants[vkey()] !== v) return;
+      if (pitchCache[sig]) {
+        const parts = [$("#ex-title"), $("#ex-wall"), $("#ex-list")];
+        if (reduce) { renderPitch(e, false); return; }
+        parts.forEach(x => x && x.classList.add("swap"));
+        setTimeout(() => { renderPitch(e, false); requestAnimationFrame(() => parts.forEach(x => x && x.classList.remove("swap"))); }, 280);
+      } else $("#ex-wnote").textContent = "Wall text written from the catalogue records.";
+    }, 450);
   }
 
   /* ---------------- 1 · read ---------------- */
@@ -922,111 +1129,6 @@ footer { padding-block: 32px 48px; font-size: 12.5px; color: var(--muted); displ
       <div class="hidden-wrap"><div class="subhead"><h3>Hidden connections</h3><span>Close in look, far in school or time</span></div>${hiddenHtml}</div>`;
   }
 
-  /* ---------------- 4 · exhibit ---------------- */
-  function renderExhibit(e, fresh) {
-    const box = $("#exhibit-body");
-    const vkey = `${state.lam.toFixed(1)}_${state.k}`, v = e.variants[vkey];
-    if (!v) {
-      if (e.decision.out_of_scope || !Object.keys(e.variants || {}).length) {
-        box.innerHTML = `<p class="empty" style="max-width:60ch">No exhibition proposed: the image was not recognised as a painting from this collection.</p>`;
-        return;
-      }
-      if (e.expired || e.vError) { exhibitError(e); return; }
-      loadVariant(e, vkey);
-      if (fresh || !box.querySelector(".hang")) box.innerHTML = `<p class="empty" style="max-width:60ch">Arranging the exhibition…</p>`;
-      else {
-        box.querySelector(".room").classList.add("busy");
-        $("#lam").style.setProperty("--p", (state.lam / .5 * 100) + "%");
-        $("#lam-v").textContent = state.lam === 0 ? "0 · none" : state.lam.toFixed(1);
-        $("#kseg").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.k === state.k)));
-      }
-      return;
-    }
-    if (fresh || !box.querySelector(".hang")) {
-      box.innerHTML = `
-        <h3 class="ex-title" id="ex-title"></h3><p class="ex-sub" id="ex-sub"></p>
-        <div class="controls">
-          <div class="ctl"><label for="lam">Weight on expected visitors <span class="num" id="lam-v"></span></label>
-            <input type="range" id="lam" min="0" max="0.5" step="0.1" value="${state.lam}" aria-describedby="lam-ends">
-            <div class="range-ends" id="lam-ends"><span>Curatorial only</span><span>Visitors weigh as much as coherence</span></div></div>
-          <div class="ctl"><span class="lab" id="k-l">Works</span><div class="seg" role="group" aria-labelledby="k-l" id="kseg">${[4, 5, 6, 7, 8].map(k => `<button type="button" data-k="${k}" aria-pressed="${k === state.k}">${k}</button>`).join("")}</div></div>
-        </div>
-        <div id="ex-note"></div>
-        <div class="room"><div class="hang" id="hang"></div>
-          <div class="legend"><span><i class="flag-s"></i>Chosen because of the visitor weight</span><span><span class="chip ok">Lesser-known</span>No Wikipedia article in any language</span></div></div>
-        <div class="stats" id="stats"></div>
-        <div class="labels" id="labels"></div>
-        <div class="past" id="past"></div>`;
-      const lam = $("#lam");
-      lam.addEventListener("input", () => { state.lam = Math.round(+lam.value * 10) / 10; renderExhibit(ex(), false); renderSummary(ex()); });
-      $("#kseg").addEventListener("click", ev => { const b = ev.target.closest("button"); if (!b) return; state.k = +b.dataset.k; renderExhibit(ex(), false); renderSummary(ex()); });
-    }
-    box.querySelector(".room").classList.remove("busy"); $("#ex-note").innerHTML = "";
-    $("#lam").style.setProperty("--p", (state.lam / .5 * 100) + "%");
-    $("#lam-v").textContent = state.lam === 0 ? "0 · none" : state.lam.toFixed(1);
-    $("#kseg").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.k === state.k)));
-    $("#ex-title").textContent = v.theme.replace(/; shared motifs:.*/, "");
-    $("#ex-sub").textContent = `${v.works.length} works around your painting · a ${v.days}-day show in Sala C or D, Jerónimos building`;
-
-    // hang
-    const hang = $("#hang"), A = innerWidth < 560 ? 9000 : 15500;
-    const before = new Map(); hang.querySelectorAll(".work").forEach(n => before.set(n.dataset.key, n.getBoundingClientRect()));
-    const order = [...v.works.slice(0, Math.ceil(v.works.length / 2)).map(w => w.key), "__anchor", ...v.works.slice(Math.ceil(v.works.length / 2)).map(w => w.key)];
-    const changed = new Set(v.changed || []);
-    const want = new Set(order);
-    hang.querySelectorAll(".work").forEach(n => { if (!want.has(n.dataset.key)) n.remove(); });
-    let idx = 0;
-    order.forEach((key, pos) => {
-      let n = hang.querySelector(`.work[data-key="${key}"]`);
-      const isA = key === "__anchor", w = isA ? null : W[key], im = isA ? e.img : w.img;
-      const ar = im ? im.w / im.h : .8, area = isA ? A * 1.9 : A;
-      const cw = Math.round(Math.sqrt(area * ar)), ch = Math.round(Math.sqrt(area / ar));
-      if (!n) {
-        n = el(isA ? "div" : "a", { class: "work" + (isA ? " anchor" : "") + (before.size ? " enter" : ""), "data-key": key });
-        if (!isA) { n.href = w.page || "#"; n.target = "_blank"; n.rel = "noopener"; n.title = `${w.title} · ${w.creator || "Anonymous"}`; }
-        n.innerHTML = `<span class="canvas">${im ? `<img src="${im.src}" alt="${esc(isA ? e.title : w.title)}" loading="lazy">` : `<span class="ph">Image not shown</span>`}</span><span class="n"></span>`;
-      }
-      n.querySelector(".canvas").style.cssText = `width:${cw}px;height:${ch}px`;
-      const f = n.querySelector(".flag"); if (f) f.remove();
-      if (!isA && changed.has(key)) { const fl = el("span", { class: "flag", "aria-label": "chosen because of the visitor weight" }, "+"); n.querySelector(".canvas").appendChild(fl); }
-      if (!isA) idx++;
-      n.querySelector(".n").textContent = isA ? "Your painting" : String(idx);
-      if (!isA) n.dataset.n = idx;
-      hang.appendChild(n);
-    });
-    // FLIP
-    if (!reduce && before.size) {
-      hang.querySelectorAll(".work").forEach(n => {
-        const b = before.get(n.dataset.key), a = n.getBoundingClientRect();
-        if (b) { n.animate([{ transform: `translate(${b.left - a.left}px, ${b.top - a.top}px)` }, { transform: "none" }], { duration: 480, easing: "cubic-bezier(.2,.7,.2,1)" }); }
-        else { n.classList.remove("enter"); n.animate([{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { duration: 420, delay: 120, easing: "cubic-bezier(.2,.7,.2,1)", fill: "backwards" }); }
-      });
-    } else hang.querySelectorAll(".enter").forEach(n => n.classList.remove("enter"));
-
-    // stats
-    const dc = v.coherence - v.coherence0, dv = v.visitors - v.visitors0;
-    const lo = Math.min(v.lo80, v.visitors0) * .9, hi = Math.max(v.hi80, v.visitors0) * 1.05, xr = x => ((x - lo) / (hi - lo) * 100).toFixed(2);
-    const delta = (x, f, unit) => state.lam === 0 ? `<span class="delta same">Curatorial-only selection</span>` : Math.abs(x) < (unit ? 50 : .0005) ? `<span class="delta same">Same as curatorial only</span>` : `<span class="delta ${x > 0 ? "up" : "down"}">${x > 0 ? "+" : "−"}${f(Math.abs(x))} vs curatorial only</span>`;
-    $("#stats").innerHTML = `
-      <div class="stat"><span class="label">Coherence</span><span class="big-n">${v.coherence.toFixed(2)}</span><span class="sub">How closely the works relate to your painting and to each other, 0 to 1</span>${delta(dc, x => x.toFixed(3))}</div>
-      <div class="stat"><span class="label">Expected visitors</span><span class="big-n num">${int(v.visitors)}</span>
-        <div class="range" aria-hidden="true"><i class="ln" style="left:${xr(v.lo80)}%;width:${xr(v.hi80) - xr(v.lo80)}%"></i><i class="c0" style="left:${xr(v.visitors0)}%"></i><i class="pt" style="left:${xr(v.visitors)}%"></i></div>
-        <span class="sub num">80% range ${int(v.lo80)}–${int(v.hi80)}. Grey tick: curatorial only, ${int(v.visitors0)}</span>${delta(dv, x => int(Math.round(x)), true)}</div>
-      <div class="stat"><span class="label">Share of museum visitors</span><span class="big-n num">${(v.capture * 100).toFixed(1)}%</span><span class="sub num">of the ${int(v.traffic)} people expected at the Prado over the run</span>${delta((v.capture - v.capture0) * 100, x => x.toFixed(1) + " pts")}</div>`;
-
-    // labels
-    $("#labels").innerHTML = v.works.map((r, i) => { const w = W[r.key];
-      const role = r.role.startsWith("discovery") ? `<span class="chip ok">Lesser-known</span>` : r.role === "well-known" ? `<span class="chip">Well-known</span>` : "";
-      const ch = changed.has(r.key) ? `<span class="chip accent">Chosen for visitors</span>` : "";
-      return `<div class="cartela"><span class="n num">${i + 1}</span><b>${esc(w.creator || "Anonymous")}</b><i>${esc(w.title || "Untitled")}</i><span class="meta num">${w.date || "Undated"}${w.catno ? ` · <span class="mono">${w.catno}</span>` : ""}</span>${role || ch ? `<span class="chips" style="margin-top:6px">${role}${ch}</span>` : ""}</div>`; }).join("");
-
-    // past
-    const past = (v.past || []).map(p => `<div class="show"><i>${esc(p.title)}</i><span class="v num">${int(p.visitors)}</span><span class="d num">${p.vs_expected >= 0 ? "+" : "−"}${Math.abs(Math.round(p.vs_expected * 100))}%</span></div>`).join("");
-    $("#past").innerHTML = `<div><h3>Closest past Prado shows</h3><p>Exhibitions with similar content that the museum counted in the same rooms, 2022–2025. The right column compares each with what its room and run length predicted.</p>
-      <p class="guard">Only the 30 works most connected to your painting are eligible, so the visitor weight cannot bring in an unrelated famous picture. It is capped at half the score, with at most three works per artist and at least one lesser-known work. The visitor estimate comes from 16 counted shows and is typically off by about a quarter: read it as an order of magnitude. Famous names did not draw more visitors within a room, so fame is not rewarded.</p></div>
-      <div><div class="show" style="border-bottom:1px solid var(--ink);padding-block:0 8px"><span class="label">Exhibition</span><span class="label" style="text-align:right">Visitors</span><span class="label" style="text-align:right;width:64px">vs room</span></div><div class="shows">${past}</div></div>`;
-  }
-
   /* ---------------- exhibition variants (live) ---------------- */
   let vTimer = null;
   function loadVariant(e, key) {
@@ -1034,13 +1136,18 @@ footer { padding-block: 32px 48px; font-size: 12.5px; color: var(--muted); displ
     vTimer = setTimeout(async () => {
       const [lam, k] = key.split("_").map(Number);
       try {
-        const res = await api("api/exhibition", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query_id: e.query_id, lam, k }) });
-        e.variants[res.key] = res.exhibition; Object.assign(W, res.works); e.works = Object.assign(e.works || {}, res.works);
-      } catch (err) { if (err.status === 410 || !e.query_id) e.expired = true; else e.vError = err.message; }
+        if (isBrief(e)) {
+          const res2 = await api("api/brief", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ brief: e.brief, lam, k }) });
+          e.variants[res2.key] = res2.variants[res2.key]; Object.assign(W, res2.works); e.works = Object.assign(e.works || {}, res2.works);
+        } else {
+          const res = await api("api/exhibition", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query_id: e.query_id, lam, k }) });
+          e.variants[res.key] = res.exhibition; Object.assign(W, res.works); e.works = Object.assign(e.works || {}, res.works);
+        }
+      } catch (err) { if (!isBrief(e) && (err.status === 410 || !e.query_id)) e.expired = true; else e.vError = err.message; }
       if (cur !== e) return;
       const now = `${state.lam.toFixed(1)}_${state.k}`;
       if (e.expired || e.vError) { exhibitError(e); return; }
-      if (e.variants[now]) { renderExhibit(e, !$("#hang")); renderSummary(e); } else loadVariant(e, now);
+      if (e.variants[now]) renderPitch(e, !$("#hang")); else loadVariant(e, now);
     }, 140);
   }
   function exhibitError(e) {
@@ -1049,7 +1156,8 @@ footer { padding-block: 32px 48px; font-size: 12.5px; color: var(--muted); displ
     if ($("#ex-note")) { $("#ex-note").innerHTML = html; $("#exhibit-body .room")?.classList.remove("busy"); } else $("#exhibit-body").innerHTML = html;
     $("#ex-rerun").onclick = () => {
       e.vError = null;
-      if (e.file) run({ file: e.file }, e.img.src, "Your painting", true);
+      if (isBrief(e)) runBrief(e.brief);
+      else if (e.file) run({ file: e.file }, e.img.src, "Your painting", true);
       else { delete R[e.id]; choose(e.id, true); }
     };
   }
@@ -1072,6 +1180,111 @@ footer { padding-block: 32px 48px; font-size: 12.5px; color: var(--muted); displ
       }
     });
   }
+
+  /* ---------------- start from an idea ---------------- */
+  const PRESETS = [
+    ["The penitent Magdalene", { subject: "Magdalene" }],
+    ["Spanish still lifes", { school: "Spanish", genre: "Still life" }],
+    ["Saints and skulls", { genre: "Religious", motif: "skull" }],
+    ["Goya's portraits", { artist: "Francisco de Goya", genre: "Portrait" }],
+    ["Flemish landscapes", { school: "Flemish", genre: "Landscape" }],
+    ["Music in painting", { motif: "musical_instrument" }],
+    ["Dogs", { subject: "dog" }],
+    ["Court portraits, 1600s", { genre: "Portrait", motif: "order_insignia", year_from: 1600, year_to: 1699 }],
+  ];
+  const FIELDS = { subject: "#f-subject", school: "#f-school", genre: "#f-genre", artist: "#f-artist", motif: "#f-motif", year_from: "#f-from", year_to: "#f-to" };
+  const readBrief = () => Object.fromEntries(Object.entries(FIELDS).map(([k, s]) => [k, $(s).value.trim()]).filter(([, v]) => v));
+  const setBrief = b => Object.entries(FIELDS).forEach(([k, s]) => { $(s).value = b[k] ?? ""; });
+  function briefLabel(b) {
+    const parts = [];
+    if (b.subject) parts.push(`“${b.subject}”`);
+    ["school", "genre"].forEach(f => b[f] && parts.push(b[f]));
+    if (b.artist) parts.push("by " + b.artist);
+    if (b.motif) parts.push("with " + motif(b.motif).toLowerCase());
+    if (b.year_from && b.year_to) parts.push(`${b.year_from}–${b.year_to}`); else if (b.year_from) parts.push("from " + b.year_from); else if (b.year_to) parts.push("up to " + b.year_to);
+    return parts.join(" · ") || "The whole collection";
+  }
+  // The brief as a phrase for running text: "Spanish still life paintings, 1600–1700".
+  const MASS = new Set(["flowers", "bread_food", "landscape_trees", "architecture", "armour", "jewellery", "painter_tools", "nude"]);
+  function briefProse(b) {
+    let t = [b.school, b.genre && b.genre.toLowerCase()].filter(Boolean).join(" ") + " paintings";
+    if (b.subject) t += ` on “${b.subject}”`;
+    if (b.artist) t += ` by ${b.artist}`;
+    if (b.motif) { const m = motif(b.motif).toLowerCase(); t += " with " + (MASS.has(b.motif) ? m : (/^[aeiou]/.test(m) ? "an " : "a ") + m); }
+    if (b.year_from && b.year_to) t += `, ${b.year_from}–${b.year_to}`; else if (b.year_from) t += ` from ${b.year_from} on`; else if (b.year_to) t += ` up to ${b.year_to}`;
+    return t.trim();
+  }
+  function renderIdea() {
+    if (!OPT) { $("#tab-idea").hidden = true; return; }
+    const opts = (sel, list, fmt = x => x) => { const s = $(sel); list.forEach(v => s.appendChild(new Option(fmt(v), v))); };
+    opts("#f-school", OPT.schools); opts("#f-genre", OPT.genres);
+    opts("#f-motif", Object.keys(OPT.motifs), m => `${motif(m)} (${OPT.motifs[m]})`);
+    $("#artists").innerHTML = OPT.artists.map(a => `<option value="${esc(a)}"></option>`).join("");
+    const t = $("#try");
+    PRESETS.forEach(([name, b]) => { const btn = el("button", { type: "button" }); btn.textContent = name; btn.onclick = () => { setBrief(b); countIdea(true); runBrief(b); }; t.appendChild(btn); });
+    countIdea(true);
+  }
+  let cTimer = null, cTicket = 0;
+  function countIdea(now) {
+    clearTimeout(cTimer);
+    cTimer = setTimeout(async () => {
+      const b = readBrief(), mine = ++cTicket, box = $("#idea-count");
+      if (!Object.keys(b).length) { box.className = "count"; box.innerHTML = `<b class="num">${int(OPT.total)}</b> works in the collection. Narrow them down with any of the fields above.`; return; }
+      try {
+        const r = await api("api/brief", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ brief: b, count_only: true }) });
+        if (mine !== cTicket) return;
+        const n = r.matches;
+        box.className = "count" + (n < 4 ? " low" : "");
+        box.innerHTML = n === 0 ? `No work fits this idea yet. Remove a filter or try other words.` : n < 4 ? `<b class="num">${n}</b> ${n === 1 ? "work fits" : "works fit"}. A room needs at least four: remove a filter or widen the years.` : `<b class="num">${int(n)}</b> works fit this idea`;
+      } catch { if (mine === cTicket) box.textContent = ""; }
+    }, now ? 0 : 280);
+  }
+  async function runBrief(brief) {
+    const ticket = ++busy, label = briefLabel(brief);
+    markPicked(null);
+    $("#results").hidden = true; $("#rail").hidden = true;
+    const r = $("#reading"); r.hidden = false;
+    const steps = ["Finding the works that fit the idea", "Choosing the ones that hang together", "Estimating the visitors it could draw"];
+    r.innerHTML = `<div class="reading" style="grid-template-columns:minmax(0,1fr)"><div><span class="label">${esc(label)}</span><h2 style="font-size:28px;margin-top:6px">Drafting the exhibition</h2>
+      <ol>${steps.map(t => `<li><span class="st"></span>${t}</li>`).join("")}</ol><div id="rnote"></div></div></div>`;
+    r.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
+    const lis = [...r.querySelectorAll("li")];
+    const step = n => lis.forEach((li, j) => { li.className = j < n ? "done" : j === n ? "doing" : ""; });
+    let n = 0; step(0);
+    const timer = setInterval(() => { if (n < lis.length - 1) step(++n); }, 500);
+    const slow = setTimeout(() => { if (ticket === busy && $("#rnote")) $("#rnote").innerHTML = `<p class="note">Still working. The first request after a quiet spell wakes the server, which can take up to a minute.</p>`; }, 8000);
+    try {
+      const res = await api("api/brief", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ brief, lam: state.lam, k: state.k }) });
+      clearInterval(timer); clearTimeout(slow);
+      if (ticket !== busy) return;
+      step(lis.length);
+      res.id = "brief-" + ticket; res.title = res.label;
+      setTimeout(() => { if (ticket === busy) show(res, true); }, reduce ? 0 : 280);
+    } catch (err) {
+      clearInterval(timer); clearTimeout(slow);
+      if (ticket !== busy) return;
+      lis.forEach(li => li.className = "");
+      $("#rnote").innerHTML = `<p class="note">${esc(err.message)}</p><div class="actions"><button class="btn solid" type="button" id="edit-idea">Change the idea</button>${cur ? `<button class="btn" type="button" id="back">Back to the last result</button>` : ""}</div>`;
+      $("#edit-idea").onclick = () => { r.hidden = true; if (cur) { $("#results").hidden = false; $("#rail").hidden = false; } setMode("idea"); $("#panel-idea").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" }); $("#f-subject").focus({ preventScroll: true }); };
+      $("#back") && ($("#back").onclick = () => { $("#results").hidden = true; show(cur, true); });
+    }
+  }
+  function setMode(m, focus) {
+    state.mode = m;
+    [["painting", "#tab-painting", "#panel-painting"], ["idea", "#tab-idea", "#panel-idea"]].forEach(([k, t, p]) => {
+      const on = k === m; $(t).setAttribute("aria-selected", String(on)); $(t).tabIndex = on ? 0 : -1; $(p).hidden = !on;
+      if (on && focus) $(t).focus();
+    });
+  }
+  $("#tab-painting").addEventListener("click", () => setMode("painting"));
+  $("#tab-idea").addEventListener("click", () => setMode("idea"));
+  document.querySelector(".modes").addEventListener("keydown", ev => {
+    if (ev.key === "ArrowRight" || ev.key === "ArrowLeft") { ev.preventDefault(); setMode(state.mode === "painting" ? "idea" : "painting", true); }
+  });
+  $("#idea").addEventListener("input", () => countIdea(false));
+  $("#idea").addEventListener("change", () => countIdea(false));
+  $("#idea").addEventListener("submit", ev => { ev.preventDefault(); runBrief(readBrief()); });
+  $("#idea-clear").addEventListener("click", () => { setBrief({}); countIdea(true); $("#f-subject").focus(); });
 
   /* ---------------- upload ---------------- */
   function startUpload(file) {
@@ -1173,13 +1386,13 @@ footer { padding-block: 32px 48px; font-size: 12.5px; color: var(--muted); displ
   document.querySelector(".brand").addEventListener("click", ev => { ev.preventDefault(); history.replaceState(null, "", "#explore"); route(); scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" }); });
   document.querySelectorAll(".steps a").forEach(a => a.addEventListener("click", ev => { ev.preventDefault(); $("#" + a.dataset.step).scrollIntoView({ behavior: reduce ? "auto" : "smooth" }); }));
 
-  const SECS = ["summary", "read", "place", "relate", "exhibit"];
+  const SECS = ["exhibit", "read", "place", "relate"];
   let spyQueued = false;
   const spy = () => {
     spyQueued = false;
     if ($("#results").hidden) return;
     const line = innerHeight * 0.45; let on = SECS[0];
-    for (const id of SECS) if ($("#" + id).getBoundingClientRect().top <= line) on = id;
+    for (const id of SECS) if (!$("#" + id).hidden && $("#" + id).getBoundingClientRect().top <= line) on = id;
     document.querySelectorAll(".steps a").forEach(a => a.classList.toggle("on", a.dataset.step === on));
   };
   addEventListener("scroll", () => { if (!spyQueued) { spyQueued = true; requestAnimationFrame(spy); } }, { passive: true });
@@ -1194,19 +1407,19 @@ footer { padding-block: 32px 48px; font-size: 12.5px; color: var(--muted); displ
   band.addEventListener("drop", ev => startUpload(ev.dataTransfer.files[0]));
 
   let rw = innerWidth;
-  addEventListener("resize", () => { if ((rw < 560) !== (innerWidth < 560)) { rw = innerWidth; renderPicker(); markPicked(cur && SAMPLES.some(x => x.id === cur.id) ? cur.id : null); if (cur) renderExhibit(cur, true); } });
+  addEventListener("resize", () => { if ((rw < 560) !== (innerWidth < 560)) { rw = innerWidth; renderPicker(); markPicked(cur && SAMPLES.some(x => x.id === cur.id) ? cur.id : null); if (cur) renderPitch(cur, true); } });
 
   const boot = (() => { try { return JSON.parse($("#boot").textContent || "null"); } catch { return null; } })();
-  const start = (samples, saved) => {
-    SAMPLES = samples; renderPicker(); markPicked(null);
+  const start = (samples, saved, options) => {
+    SAMPLES = samples; OPT = options || null; renderPicker(); renderIdea(); markPicked(null);
     if (saved && saved.example) {
       const e = saved.example; e.works = saved.works; R[e.id] = e;
       state.id = e.id; markPicked(e.id); show(e, false);
     }
     route();
   };
-  if (boot && boot.samples) start(boot.samples, boot.example);
-  else Promise.all([api("api/samples"), api("example.json").catch(() => null)]).then(([samples, saved]) => start(samples, saved)).catch(err => {
+  if (boot && boot.samples) start(boot.samples, boot.example, boot.options);
+  else Promise.all([api("api/samples"), api("example.json").catch(() => null), api("api/brief/options").catch(() => null)]).then(([samples, saved, options]) => start(samples, saved, options)).catch(err => {
     $("#picker").innerHTML = `<p class="empty">${esc(err.message)} <button class="btn" type="button" onclick="location.reload()">Reload</button></p>`;
     route();
   });

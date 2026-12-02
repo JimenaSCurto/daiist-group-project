@@ -6,12 +6,16 @@ The website (Collection Scout): a custom front end in site/ and the JSON API it 
     GET  /api/samples         sample list with catalogue facts
     POST /api/analyze         one painting (upload or sample id) -> app.serve() -> logged
     POST /api/exhibition      rebuild the exhibition for a served request (visitor weight, size)
+    POST /api/brief           an exhibition from an idea (subject, school, genre, artist, motif, years)
+    POST /api/pitch           Gemini-drafted title, wall text and one line per work for a proposal
     POST /api/feedback        useful / not useful -> logbook.log_feedback()
     GET  /api/monitoring      live log summary, alert rules, drift, bandit, evaluation
 
 The Gradio app (app.demo) stays mounted under this one, so its `/run` endpoint keeps
 working for check.py and gradio_client. Every analysis goes through app.serve(), so the
 logging, the bandit and the review rule are exactly the ones the Gradio app used.
+Exhibitions drafted from an idea do not go through it: they read no image, so they have
+no input features to monitor and no related-works ranking to rate, and are not logged.
 """
 from __future__ import annotations
 
@@ -33,6 +37,7 @@ import curator
 import logbook
 import monitor
 import pipeline
+import pitch
 import rl
 import tabular
 
@@ -78,10 +83,31 @@ def _page() -> str:
         example = json.loads((SITE / "example.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         example = None
-    boot = json.dumps({"samples": _samples(), "example": example}, ensure_ascii=False, separators=(",", ":"))
+    boot = json.dumps({"samples": _samples(), "example": example, "options": _brief_options()}, ensure_ascii=False, separators=(",", ":"))
     boot = boot.replace("</", "<\\/")   # keep "</script>" inside the data from closing the tag
     return html.replace('<script id="boot" type="application/json"></script>',
                         '<script id="boot" type="application/json">' + boot + '</script>', 1)
+
+
+@lru_cache(maxsize=1)
+def _brief_options() -> dict:
+    """What the 'start from an idea' form offers, from the collection itself."""
+    col = tabular.load()["col"]
+    creators = col["creator"][~col["creator"].isin(["<somevalue>"]) & col["creator"].notna()
+                              & ~col["creator"].str.contains(" | ", regex=False, na=False)]
+    vc = creators.value_counts()
+    motifs = {m[2:]: int(col[m].sum()) for m in col.columns if m.startswith("m_")}
+    return {"schools": [s for s in col["school"].value_counts().index if s != "Other"],
+            "genres": list(col["genre"].value_counts().index),
+            "artists": list(vc[vc >= 4].index),
+            "motifs": dict(sorted(motifs.items(), key=lambda kv: -kv[1])),
+            "years": [int(col["date_mid"].min()), int(col["date_mid"].max())],
+            "total": int(len(col))}
+
+
+@lru_cache(maxsize=1)
+def _by_key() -> pd.DataFrame:
+    return tabular.load()["col"].set_index("key", drop=False)
 
 
 @lru_cache(maxsize=len(SAMPLES))
@@ -160,6 +186,9 @@ def _exhibition(c: dict | None, works: dict) -> dict | None:
         "outlier": [keys[int(mean.argmin())], round(float(mean.min()), 3)],
         "motifs": dict(sorted(motifs.items(), key=lambda kv: -kv[1])[:4]),
         "dark": int((rows["mean_L"] < ix["median_L"]).sum()),
+        "role_counts": {"discovery": sum(w["role"].startswith("discovery") for w in c["works"]),
+                        "well_known": sum(w["role"] == "well-known" for w in c["works"])},
+        "percentile": p.get("percentile"),
     }
 
 
@@ -274,6 +303,43 @@ def create(demo) -> FastAPI:
             raise HTTPException(410, "This result has expired on the server. Run the painting again.")
         works: dict = {}
         return {"key": f"{lam:.1f}_{k}", "exhibition": _exhibition(c, works), "works": works}
+
+    @api.get("/api/brief/options")
+    def brief_options():
+        return _brief_options()
+
+    @api.post("/api/brief")
+    def brief(body: dict):
+        b = curator.clean_brief(body.get("brief") or {})
+        if body.get("count_only"):
+            return {"matches": int(len(curator.match_brief(b))), "label": curator.brief_label(b)}
+        lam, k = _snap(body.get("lam", 0.2)), int(min(8, max(4, int(body.get("k", 6)))))
+        c = curator.build_from_brief(b, lam=lam, k=k)
+        if c["status"] != "ok":
+            n = c["matches"]
+            raise HTTPException(422, (f"Only {n} work{'' if n == 1 else 's'} in the collection fit{'s' if n == 1 else ''} this idea, "
+                                      f"and a room needs at least {curator.MIN_MATCHES}. Remove a filter or widen the years.")
+                                if n else "No work in the collection fits this idea. Remove a filter or try other words.")
+        works: dict = {}
+        ex = _exhibition(pipeline._json_safe(c), works)
+        return {"mode": "brief", "brief": c["brief"], "label": c["label"], "matches": c["matches"],
+                "key": f"{lam:.1f}_{k}", "variants": {f"{lam:.1f}_{k}": ex}, "works": works}
+
+    @api.post("/api/pitch")
+    def write_pitch(body: dict):
+        col = _by_key()
+        keys = [k for k in (body.get("keys") or []) if isinstance(k, str) and k in col.index][:pitch.MAX_WORKS]
+        if not keys:
+            raise HTTPException(400, "No works to write about.")
+        extras = {}
+        for k, x in (body.get("extras") or {}).items():
+            if k in keys and isinstance(x, dict):
+                extras[k] = {str(a)[:40]: (str(v)[:120] if not isinstance(v, (int, float, bool)) else v)
+                             for a, v in list(x.items())[:6]}
+        anchor = body.get("anchor")
+        anchor = {str(a)[:40]: str(v)[:160] for a, v in list(anchor.items())[:10]} if isinstance(anchor, dict) else None
+        label = str(body.get("brief") or "")[:200] or None
+        return pitch.write(col.loc[keys], keys, extras, anchor, label)
 
     @api.post("/api/feedback")
     def feedback(body: dict):
