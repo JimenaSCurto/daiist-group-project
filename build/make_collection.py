@@ -1,7 +1,7 @@
 """Build the collection index the app searches (assets/collection.parquet,
-assets/embeddings.npy) from the MdP project's Prado data. Local only:
+assets/embeddings.npy) from the Prado source data copied into data/source/ (git-ignored). Local only:
 
-    MDP_ROOT=/path/to/MdP uv run python build/make_collection.py
+    uv run python build/make_collection.py
 
 Every collection image is run through the SAME vision code the online app uses
 (vision.py: crop, int8 ONNX embedding, measures), so an uploaded painting and
@@ -13,7 +13,6 @@ never used to train the tabular models and are not searchable in the app;
 the evaluation cases, reference and shifted inputs are drawn from them.
 """
 import hashlib
-import os
 import sys
 import time
 from concurrent.futures import ProcessPoolExecutor
@@ -26,8 +25,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 import vision  # noqa: E402
 
-MDP = Path(os.environ["MDP_ROOT"])
-WORK = MDP / "data/interim/work_1024_full"
+SRC = ROOT / "data" / "source"          # local copy of the Prado data; see SETUP.md
+WORK = SRC / "interim/work_1024_full"
 N_HOLDOUT = 170
 SEED = 7
 
@@ -64,13 +63,13 @@ def describe(key: str):
 
 def main():
     t0 = time.time()
-    cat = pd.read_parquet(MDP / "data/processed/catalogue.parquet")
+    cat = pd.read_parquet(SRC / "processed/catalogue.parquet")
     cat = cat[cat["has_image"]].copy()
     cat["image_first"] = cat["image_file"].str.split("|").str[0].str.strip()
     cat["key"] = cat["image_first"].map(key_for)
     cat = cat.drop_duplicates("key")
 
-    creators = pd.read_csv(MDP / "data/processed/creators.csv")
+    creators = pd.read_csv(SRC / "processed/creators.csv")
     school_of = dict(zip(creators["creator_qid"], creators["school"]))
     first_qid = cat["creator_qids"].fillna("").str.split(r"[;|]").str[0].str.strip()
     cat["creator_qid"] = first_qid.replace("", None)
@@ -80,8 +79,8 @@ def main():
     cat["period"] = cat["date_mid"].map(period_of)
     cat["genre"] = cat["genre_facet"]
 
-    ci = pd.read_csv(MDP / "data/interim/commons_images.csv")[["image_file", "img_licence", "img_page"]]
-    man = pd.read_csv(MDP / "data/interim/image_manifest.csv")[["key", "thumb_url"]]
+    ci = pd.read_csv(SRC / "interim/commons_images.csv")[["image_file", "img_licence", "img_page"]]
+    man = pd.read_csv(SRC / "interim/image_manifest.csv")[["key", "thumb_url"]]
     cat = cat.merge(ci, left_on="image_first", right_on="image_file", how="left",
                     suffixes=("", "_ci")).merge(man, on="key", how="left")
     cat["thumb_url"] = cat["thumb_url"].str.replace("/1280px-", "/330px-", regex=False)

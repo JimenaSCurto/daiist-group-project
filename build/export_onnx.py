@@ -1,9 +1,10 @@
 """Export DINOv2-small (CLS + mean patch tokens, L2-normalised) to ONNX.
 
-Local, one-off build step. Run it with a Python that has torch + transformers
-(the MdP project's .venv), never on Render:
+Local, one-off build step. Run it in a throwaway env with torch + transformers,
+never on Render:
 
-    "$MDP_ROOT/.venv/bin/python" build/export_onnx.py
+    uv run --no-project --with torch==2.8.0 --with transformers==4.56.2 \
+        --with onnx --with onnxscript python build/export_onnx.py
 
 Writes assets/dinov2s.onnx (fp32). build/quantise_onnx.py then makes the int8
 copy the app loads, and checks it against this one.

@@ -1,6 +1,6 @@
 """Write the evaluation, reference and shifted inputs from the holdout. Local only:
 
-    MDP_ROOT=... uv run python build/make_eval_inputs.py
+    uv run python build/make_eval_inputs.py
 
 All images are public-domain Prado paintings from the holdout (never seen by the
 tabular models, not searchable in the app) plus four synthetic non-paintings
@@ -13,7 +13,6 @@ eval/shifted.csv    20 holdout paintings photographed "badly on purpose":
 eval/inputs/ex_*    a few copies used as examples in the App tab
 """
 import csv
-import os
 from pathlib import Path
 
 import numpy as np
@@ -21,8 +20,7 @@ import pandas as pd
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[1]
-MDP = Path(os.environ["MDP_ROOT"])
-WORK = MDP / "data/interim/work_1024_full"
+WORK = ROOT / "data/source/interim/work_1024_full"   # local copy of the Prado images; see SETUP.md
 INPUTS = ROOT / "eval/inputs"
 SEED = 11
 BASELINE = ("Today: manual catalogue and visual search by a curator (~45 min); "
