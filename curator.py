@@ -4,12 +4,19 @@ Not just "the k most similar works": a set of works chosen for how well they han
 together AND for the visitors such a show can be expected to draw, with guardrails so
 a prestigious museum never trades scholarship for footfall.
 
-    score(S) = (1 - λ) · coherence(S) + λ · payoff(S)          λ ∈ [0, MAX_LAMBDA]
+    score(S) = (1 - λ) · [(1 - β) · coherence(S) + β · variety(S)] + λ · payoff(S)
+               λ ∈ [0, MAX_LAMBDA], β = VARIETY_WEIGHT
 
 coherence(S)  0.6 × mean link of each work to the anchor painting (the pair model's
               same-hand probability and the embedding similarity, half each)
             + 0.4 × mean similarity among the works themselves (does the room read
               as one argument, not five separate echoes of the anchor?)
+variety(S)    how many genres, schools and half-centuries the room spans (each counted
+              only where the catalogue records it, so a missing value adds nothing):
+              0 when all works share all three, 1 when no two share any. Without it the room is k look-alikes of the
+              anchor (a portrait of a man in black → six portraits of men in black).
+              It weighs VARIETY_WEIGHT inside the curatorial score; the coherence the
+              user sees is reported without it.
 payoff(S)     the payoff model's predicted capture rate for a sala C/D show of S
               (payoff.py: room, run length and how past shows with similar content
               did), scaled 0–1 between the 10th and 90th percentile of the counted
@@ -41,7 +48,9 @@ POOL_SIZE = 30
 N_CANDIDATES = 80
 MAX_PER_ARTIST = 3
 SAME_IMAGE_COSINE = 0.985   # the anchor itself, if it is in the collection
-VERSION = "curator-v1 (greedy, coherence + λ·payoff, guardrails)"
+VARIETY_WEIGHT = 0.15       # β: share of the curatorial score given to variety
+VARIETY_COLS = ("genre", "school", "period")
+VERSION = "curator-v2 (greedy, coherence + variety + λ·payoff, guardrails)"
 
 
 def _rescale_cos(c):
@@ -70,22 +79,40 @@ def _theme(rows: pd.DataFrame, shared: list[str]) -> str:
     return text
 
 
-def _select(lam, k, coh, cos_mat, rows, model, cab_q, work_fame, creators, cap=MAX_PER_ARTIST):
+def _variety_codes(rows: pd.DataFrame, cols) -> list[np.ndarray]:
+    """Per column, an integer code per work (-1 where the catalogue has no value)."""
+    return [pd.Series(pd.factorize(rows[c])[0], dtype=int).to_numpy() for c in cols if c in rows]
+
+
+def variety(S, codes) -> float:
+    """Mean over columns of (distinct known values − 1) / (k − 1); 0 = all alike, 1 = all different.
+
+    A missing value adds nothing, so a work with no recorded genre cannot look "different"."""
+    S = list(S)
+    if len(S) < 2 or not codes:
+        return 0.0
+    return float(np.mean([(len({c for c in v[S].tolist() if c >= 0}) - 1 if (v[S] >= 0).any() else 0) / (len(S) - 1)
+                          for v in codes]))
+
+
+def _select(lam, k, coh, cos_mat, rows, model, cab_q, work_fame, creators, cap=MAX_PER_ARTIST, codes=()):
     chosen: list[int] = []
     n = len(coh)
+    beta = VARIETY_WEIGHT if codes else 0.0
 
     def score(S):
         S = list(S)
         c_anchor = coh[S].mean()
         c_inner = (cos_mat[np.ix_(S, S)].sum() - len(S)) / (len(S) * (len(S) - 1)) if len(S) > 1 else c_anchor
         C = 0.6 * c_anchor + 0.4 * c_inner
+        cur = (1 - beta) * C + beta * variety(S, codes) if beta else C
         if lam == 0 or model is None:
-            return C, C, None
+            return cur, C, None
         f = payoff.features_from_works(rows.iloc[S], model)
         pr = payoff.predict(f, model)
         logc = np.log(max(pr["capture"], 1e-6))
         V = float(np.clip((logc - cab_q[0]) / (cab_q[1] - cab_q[0]), 0, 1))
-        return (1 - lam) * C + lam * V, C, V
+        return (1 - lam) * cur + lam * V, C, V
 
     for _ in range(min(k, n)):
         best, best_s = None, -np.inf
@@ -149,11 +176,12 @@ def build(q_emb, q_meas, q_motif_flags, context: dict, data=None, lam: float = D
     coh_all = 0.5 * prob + 0.5 * _rescale_cos(sims)
     pool = np.argsort(-coh_all)[:POOL_SIZE]                       # curatorial floor
     idx, sims, prob, coh = idx[pool], sims[pool], prob[pool], coh_all[pool]
-    return _assemble(idx, sims, prob, coh, data, model, lam, k, q_motif_flags) | {
+    return _assemble(idx, sims, prob, coh, data, model, lam, k, q_motif_flags, var_cols=VARIETY_COLS) | {
         "anchor_in_collection": anchor_in_collection}
 
 
-def _assemble(idx, sims, prob, coh, data, model, lam, k, q_motif_flags, cap=MAX_PER_ARTIST) -> dict:
+def _assemble(idx, sims, prob, coh, data, model, lam, k, q_motif_flags, cap=MAX_PER_ARTIST,
+              var_cols=VARIETY_COLS) -> dict:
     """Select k of the eligible works (idx, with their coherence) and describe the show."""
     rows = data["col"].iloc[idx]
     E = data["E"][idx]
@@ -163,10 +191,13 @@ def _assemble(idx, sims, prob, coh, data, model, lam, k, q_motif_flags, cap=MAX_
     creators = [c if isinstance(c, str) and c.startswith("Q") else None for c in rows["creator_qid"]]
     cab_q = (model or {}).get("cabinet_logc_q10_q90", (-6.0, -3.0))
 
-    chosen, total, C, V = _select(lam, k, coh, cos_mat, rows, model, cab_q, work_fame, creators, cap)
-    base, _, C0, _ = _select(0.0, k, coh, cos_mat, rows, model, cab_q, work_fame, creators, cap)
-    if C is not None and C0 is not None and C > C0:      # both searches are heuristics: the
-        base, C0 = list(chosen), C                       # reference is the most coherent set found
+    codes = _variety_codes(rows, var_cols)
+    chosen, total, C, V = _select(lam, k, coh, cos_mat, rows, model, cab_q, work_fame, creators, cap, codes)
+    base, _, C0, _ = _select(0.0, k, coh, cos_mat, rows, model, cab_q, work_fame, creators, cap, codes)
+    beta = VARIETY_WEIGHT if codes else 0.0
+    cur, cur0 = ((1 - beta) * x + beta * variety(S, codes) for x, S in ((C, chosen), (C0, base)))
+    if C is not None and C0 is not None and cur > cur0:  # both searches are heuristics: the reference
+        base, C0 = list(chosen), C                       # is the best curatorial-only set found
 
     def summary(S):
         if not S or model is None:
@@ -199,6 +230,7 @@ def _assemble(idx, sims, prob, coh, data, model, lam, k, q_motif_flags, cap=MAX_
         "theme": _theme(rows.iloc[chosen], shared_all) if chosen else None,
         "works": cards,
         "coherence": None if C is None or np.isnan(C) else round(float(C), 3),
+        "variety": round(variety(chosen, codes), 3) if chosen and codes else None,
         "payoff_score": None if V is None else round(float(V), 3),
         "payoff": pay,
         "curatorial_only": {"coherence": None if C0 is None or np.isnan(C0) else round(float(C0), 3),
@@ -337,4 +369,10 @@ def build_from_brief(brief: dict, data=None, lam: float = DEFAULT_LAMBDA, k: int
     coh = C.sum(1) / max(len(idx) - 1, 1)          # how typical each work is of the set
     flags = np.ones(len(data["motif_cols"]), dtype=np.int8)   # report any motif the room shares
     cap = 8 if out["brief"].get("artist") else MAX_PER_ARTIST   # a brief naming an artist is a monographic show
-    return out | {"status": "ok"} | _assemble(idx, sims, coh, coh, data, model, lam, min(k, len(idx)), flags, cap)
+    b = out["brief"]                                # variety only on what the idea leaves open
+    var_cols = tuple(c for c in VARIETY_COLS
+                     if not (c == "genre" and b.get("genre")) and not (c == "school" and (b.get("school") or b.get("artist")))
+                     and not (c == "period" and b.get("year_from") and b.get("year_to")
+                              and int(b["year_to"]) - int(b["year_from"]) < 100))
+    return out | {"status": "ok"} | _assemble(idx, sims, coh, coh, data, model, lam, min(k, len(idx)), flags, cap,
+                                              var_cols=var_cols)

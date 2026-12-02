@@ -8,7 +8,9 @@ logged; Gemini answers come from eval/gemini_cache.json) and rebuild the 6-work
 exhibition at each λ the website offers. For each λ: mean coherence, mean expected
 visitors and their change against the λ = 0 (curatorial-only) room, how many works the
 visitor term swapped in, and how many works are "discoveries" (no Wikipedia article).
-Then the website's eight example ideas at λ = 0.2 and λ = 0.
+Then the website's eight example ideas at λ = 0.2 and λ = 0. Last, what the variety term
+does: the same rooms at λ = 0.2 with and without it (genres per room, single-genre rooms,
+coherence, works changed).
 
 Writes eval/curator_eval.json. There is no ground truth for "a good room", so this
 measures behaviour (the trade-off the slider makes), not quality.
@@ -51,6 +53,8 @@ def main() -> None:
     with (ROOT / "eval" / "cases.csv").open(newline="", encoding="utf-8") as f:
         cases = [r for r in csv.DictReader(f) if r["kind"] in ("normal", "hard")]
     per = {lam: [] for lam in LAMBDAS}
+    col = tabular.load()["col"].set_index("key")
+    var = {"with": [], "without": []}
     for i, r in enumerate(cases, 1):
         print(f"  {i}/{len(cases)}", end="\r", flush=True)
         c = (pipeline.run(str(ROOT / r["input"]))["outputs"].get("component_c") or {})
@@ -60,6 +64,16 @@ def main() -> None:
             x = pipeline.rebuild_collection(c["query_id"], lam, K)
             per[lam].append({"coherence": x["coherence"], "visitors": x["payoff"]["visitors"],
                              "swapped": len(x["changed_by_payoff"]), "discoveries": discoveries(x)})
+        for name, beta in (("with", curator.VARIETY_WEIGHT), ("without", 0.0)):
+            keep, curator.VARIETY_WEIGHT = curator.VARIETY_WEIGHT, beta
+            x = pipeline.rebuild_collection(c["query_id"], 0.2, K)
+            curator.VARIETY_WEIGHT = keep
+            keys = [w["key"] for w in x["works"]]
+            rows = col.loc[keys].reset_index()
+            genres = rows["genre"].dropna().nunique()
+            var[name].append({"keys": keys, "coherence": x["coherence"], "genres": genres,
+                              "variety": curator.variety(range(len(keys)), curator._variety_codes(rows, curator.VARIETY_COLS)),
+                              "schools": rows["school"].dropna().nunique(), "periods": rows["period"].dropna().nunique()})
     base = np.array([p["visitors"] for p in per[0.0]], dtype=float)
     by_lambda = []
     for lam in LAMBDAS:
@@ -83,14 +97,26 @@ def main() -> None:
                       "visitors": c["payoff"]["visitors"], "lo80": c["payoff"]["lo80"], "hi80": c["payoff"]["hi80"],
                       "visitors_lambda0": c0["payoff"]["visitors"], "swapped": len(c["changed_by_payoff"]),
                       "discoveries": discoveries(c), "artists": len({w["creator"] for w in c["works"]})})
+    def summ(rows):
+        return {"mean_coherence": round(float(np.mean([p["coherence"] for p in rows])), 3),
+                "mean_variety": round(float(np.mean([p["variety"] for p in rows])), 3),
+                "genres_per_room": round(float(np.mean([p["genres"] for p in rows])), 2),
+                "single_genre_rooms": round(float(np.mean([p["genres"] <= 1 for p in rows])), 2),
+                "schools_per_room": round(float(np.mean([p["schools"] for p in rows])), 2),
+                "periods_per_room": round(float(np.mean([p["periods"] for p in rows])), 2)}
+    variety = {"lambda": 0.2, "variety_weight": curator.VARIETY_WEIGHT, "columns": list(curator.VARIETY_COLS),
+               "without": summ(var["without"]), "with": summ(var["with"]),
+               "mean_works_changed": round(float(np.mean([len(set(a["keys"]) - set(b["keys"]))
+                                                          for a, b in zip(var["with"], var["without"])])), 2)}
     out = ROOT / "eval" / "curator_eval.json"
     out.write_text(json.dumps({"k": K, "cases": "eval/cases.csv normal + hard", "by_lambda": by_lambda,
-                               "ideas_lambda_0.2": ideas}, ensure_ascii=False, indent=1))
+                               "ideas_lambda_0.2": ideas, "variety_term": variety}, ensure_ascii=False, indent=1))
     print(f"\nWrote {out.relative_to(ROOT)}")
     for b in by_lambda:
         print(b)
     for x in ideas:
         print(x)
+    print(variety)
 
 
 if __name__ == "__main__":

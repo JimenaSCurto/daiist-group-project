@@ -5,7 +5,7 @@
 - **App URL** (on Render): <https://art-discovery-engine.onrender.com> (website at `/`, the Gradio app with its App and Monitoring tabs at `/gradio`)
 - **Final commit** (tag `final`): TODO
 
-*The product is called **Collection Scout** on the website; the repository and the Render service keep the working name "Art Discovery Engine". Numbers below come from committed files: `eval/summary.json`, `eval/component_metrics.json`, `eval/results.csv` and `eval/threshold_sweep.csv` for the vision and tabular components (re-run with `uv run python main.py evaluate`), and `eval/exhibition_visitors_eval.json`, `eval/payoff_model_eval.json` and `eval/curator_eval.json` for the exhibition curator (re-run with the `build/` scripts listed under "How to run it"). The evaluation run used Gemini `gemini-3.1-flash-lite`; its answers are cached in `eval/gemini_cache.json`, so re-runs make no new calls.*
+*The product is called **Collection Scout** on the website; the repository and the Render service keep the working name "Art Discovery Engine". Numbers below come from committed files: `eval/summary.json`, `eval/component_metrics.json`, `eval/results.csv` and `eval/threshold_sweep.csv` for the vision and tabular components (re-run with `uv run python main.py evaluate`), `eval/exhibition_visitors_eval.json`, `eval/payoff_model_eval.json` and `eval/curator_eval.json` for the exhibition curator (re-run with the `build/` scripts listed under "How to run it"), and `eval/walltext_eval.json` for the wall text (`build/eval_walltext.py`). The evaluation run used Gemini `gemini-3.1-flash-lite`; its answers are cached in `eval/gemini_cache.json`, so re-runs make no new calls.*
 
 ## Business case
 
@@ -41,8 +41,9 @@ painting image (photo / scan)                      or   an idea (subject, school
    │                                                               │
    ▼  C. CURATOR  (curator.py, payoff.py, visitors.py) — "what room could we hang?"
    │   the 30 works most connected to the painting (or the works matching the idea)
-   │   → greedy selection of k works maximising (1−λ)·coherence + λ·expected visitors,
-   │     with guardrails → the proposed room, the same room at λ = 0, expected visitors
+   │   → greedy selection of k works maximising (1−λ)·[coherence + a little variety]
+   │     + λ·expected visitors, with guardrails → the proposed room, the same room at
+   │     λ = 0, expected visitors
    │     with an 80 % interval, the closest past Prado shows
    │   → (website) pitch.py: Gemini drafts a title, wall text and one line per work
    │
@@ -54,8 +55,9 @@ painting image (photo / scan)                      or   an idea (subject, school
 The curator then takes component B's output: the candidates and their P(same hand) are its eligible pool and part of its coherence score. Its result is in the same logged record (`component_c`). The result, the versions of all three components, latency, tokens and cost are logged (`logbook.py`). Moving the website's "weight on expected visitors" or "number of works" controls re-runs only the curator on the stored query (`pipeline.rebuild_collection`), without reading the image or logging again. Out-of-scope inputs get no exhibition.
 
 **The curator (component C).**
-- *Score:* `(1 − λ) · coherence + λ · payoff`.
+- *Score:* `(1 − λ) · [0.85 · coherence + 0.15 · variety] + λ · payoff`.
   - Coherence is 0.6 × how strongly each work links to the anchor painting (half the pair model's same-hand probability, half embedding similarity) plus 0.4 × how similar the works are to each other, so the room reads as one argument and not as five separate echoes of the anchor.
+  - Variety is how many genres, schools and half-centuries the room spans (0 when every work shares all three, 1 when no two share any; a value the catalogue does not record counts for nothing). We added it after using the app: with coherence alone, a portrait of a man in black gave a room of six portraits of men in black, because every term rewarded looking alike. It only re-ranks works already in the eligible 30, and the coherence shown to the user is reported without it. In an idea, variety is not counted on what the idea fixes (its genre, its school or artist, a span of less than a century).
   - Payoff is the predicted share of museum visitors who would see a 90-day show of these works in sala C or D. It is scaled 0–1 between the 10th and 90th percentile of the counted shows in those rooms.
 - *Guardrails (hard constraints, not weights):*
   - only the 30 works most connected to the painting are eligible, so no λ can bring in a famous but unrelated picture;
@@ -81,7 +83,7 @@ The curator then takes component B's output: the candidates and their P(same han
 | Museum attendance (`data/visitors/`) | Museo del Prado official figures (monthly by ticket type, annual totals) | monthly Jan 2008 – Nov 2026; annual 2011–2026 | traffic during a show, projection for a proposed show |
 | Fame (`artist_fame.csv`, `wikidata_sitelinks.csv`) | Wikidata sitelinks (CC0) | 225 artists; paintings and artists | "discovery" guardrail, testing star power |
 | `assets/` | derived here | 33 MB (+ `payoff.joblib`) | what the app loads |
-| `eval/inputs/` | 170 public-domain holdout paintings (+4 synthetic non-paintings drawn with PIL) | 12.8 MB | cases, reference, shifted, examples, website samples |
+| `eval/inputs/` | 110 images: 102 public-domain holdout paintings (6 of them cropped to a detail, 20 degraded for the drift demo), 4 synthetic non-paintings drawn with PIL, and 4 re-encoded copies used as the App tab's examples | 12.7 MB | cases, reference, shifted, examples, website samples |
 
 **Holdout.** 174 public-domain paintings are excluded from training *and* from the searchable index (`holdout=True`), so the evaluation never matches a painting to itself. Splits for B1 are grouped by artist.
 
@@ -128,17 +130,45 @@ M3 fails because since 2022 the Prado's monthly totals barely move: the museum r
 
 | λ | Mean coherence | Mean expected visitors | vs λ = 0 | Works swapped in (mean) | Rooms changed |
 |---|---|---|---|---|---|
-| 0 (curatorial only) | 0.579 | 62,000 | — | 0 | 0% |
-| 0.1 | 0.577 | 63,300 | +2.1% | 0.54 | 38% |
-| **0.2 (website default)** | 0.574 | 64,500 | **+4.0%** | 0.96 | 58% |
-| 0.3 | 0.570 | 64,700 | +4.4% | 1.54 | 73% |
-| 0.5 (cap) | 0.565 | 65,100 | +5.2% | 2.19 | 77% |
+| 0 (curatorial only) | 0.556 | 62,700 | — | 0 | 0% |
+| 0.1 | 0.557 | 63,700 | +1.7% | 0.31 | 23% |
+| **0.2 (website default)** | 0.558 | 64,200 | **+2.6%** | 0.88 | 46% |
+| 0.3 | 0.557 | 64,500 | +3.0% | 1.15 | 58% |
+| 0.5 (cap) | 0.558 | 64,700 | +3.3% | 1.35 | 62% |
 
-Reading: at the default the visitor term swaps about one work in a little over half the rooms, for +4% expected visitors at a cost of 0.005 coherence; even at the cap the gain is +5%. That is well inside the payoff model's own error (about ±25%), so the slider is a nudge between rooms of similar quality, not a lever on attendance, and the guardrails keep it that way. It also shows that the "at least one discovery" rule rarely binds: on average 5.2–5.3 of the 6 works already have no Wikipedia article, because most of the Prado's collection has none.
+Reading: at the default the visitor term swaps about one work in just under half the rooms, for +2.6% expected visitors; even at the cap the gain is +3.3%. That is well inside the payoff model's own error (about ±25%), so the slider is a nudge between rooms of similar quality, not a lever on attendance, and the guardrails keep it that way. Coherence does not fall as λ rises (0.556–0.558): the λ = 0 room is chosen on coherence *and* variety, so the visitor term can swap in a work that is as coherent but repeats a genre or school. The "at least one discovery" rule rarely binds: on average about 5 of the 6 works already have no Wikipedia article, because most of the Prado's collection has none.
 
-The eight example ideas on the website all produce a room (22 to 105 matching works each); at λ = 0.2 the visitor term changes the room in 3 of 8 (one work in *Saints and skulls* and *Court portraits*, four in *Dogs*), and only *Goya's portraits* names an artist, so only it is a single-artist room. Coherence for an idea is measured against the matching set, not against a painting, so it is not comparable with the table above.
+**What the variety term changes** (`variety_term` in the same file; the 26 rooms at λ = 0.2, with and without it):
 
-**Not evaluated.** The curator's *selection* has no ground truth — no dataset says which rooms are good — so coherence is a design choice, shown next to the λ = 0 room so a curator can judge what the visitor term changed. Gemini's wall text (`pitch.py`) is the product's only free-text output and has **not** been evaluated: no LLM judge or human rating was run on it. It is shown as a draft for a curator to edit, the prompt forbids facts the catalogue record does not give, and the page shows its own plain text first.
+| | Without variety | With variety (weight 0.15) |
+|---|---|---|
+| Genres per room | 1.42 | **2.12** |
+| Single-genre rooms | 58% | **42%** |
+| Schools per room | 2.77 | 3.62 |
+| Half-centuries per room | 3.08 | 5.19 |
+| Mean coherence | 0.574 | 0.558 |
+
+It changes 2.8 of the 6 works on average, for a coherence cost of 0.016. We kept the weight at 0.15: in a trial run (the same paintings plus three portraits from the live test), 0.2 changed more works (3.4 of 6) without cutting single-genre rooms any further. The limit is the eligible pool: it is the 30 works that look most like the painting, so for some anchors (still lifes, landscapes) there is no other genre to bring in, and the variety comes from schools and centuries instead. Widening the pool to works linked by subject rather than by look would go further, but it would loosen the curatorial floor.
+
+The eight example ideas on the website all produce a room (22 to 105 matching works each); at λ = 0.2 the visitor term changes the room in 1 of 8 (one work in *Dogs*), and only *Goya's portraits* names an artist, so only it is a single-artist room. Coherence for an idea is measured against the matching set, not against a painting, so it is not comparable with the table above.
+
+**Not evaluated.** The curator's *selection* has no ground truth — no dataset says which rooms are good — so coherence is a design choice, shown next to the λ = 0 room so a curator can judge what the visitor term changed.
+
+**Wall text: LLM judge checked against our labels** (`build/eval_walltext.py`, `eval/walltext_eval.json`). The wall text Gemini drafts on the website (`pitch.py`) is the product's only free-text output. We built 22 rooms the way the website does: 14 around holdout paintings (n01–n14, treated as uploads) and the site's 8 example ideas. Each was drafted with the website's exact request (`gemini-3.1-flash-lite`, prompt `pitch-v1`, saved in `eval/walltext_drafts.json` with the facts it was written from). A team member labelled all 22 PASS/FAIL against a written rubric (no invented facts; nothing outside the room; usable as a draft: 110–150 words in two paragraphs, a real title, no hype words), seeing the facts beside each draft but not the judge's verdict (`eval/human_labels.csv`). A different, newer model, `gemini-3.5-flash-lite`, judged the same drafts with the same rubric at temperature 0 (`eval/walltext_judge.csv`).
+
+| | Team | LLM judge |
+|---|---|---|
+| Drafts passed | 20 of 22 (91%) | 18 of 22 (82%) |
+| Agreement with the team | — | 16 of 22 (73%), Cohen's κ = −0.14 |
+| Team FAILs the judge also failed | — | 0 of 2 |
+
+Reading: 73% agreement looks fine, but κ below zero means the judge agrees with us no more than chance would, given how often each of us says PASS. **So the judge cannot stand in for a curator.** The disagreements show why:
+- Our two FAILs were drafts that "say a lot without saying anything": vague, with no false fact. The rubric does not name vagueness, and the judge missed both.
+- Two of its four FAILs rest on word counts it got wrong (it counted 163 and 156 words where the drafts have 132 and 145).
+- One FAIL calls a sentence about Andrea Vaccaro a misstatement; we judged it acceptable general context.
+- One FAIL is right by the letter of the rubric: a one-paragraph draft that we had passed.
+
+Counting in code, 3 of the 22 drafts are a single paragraph and 1 is outside 110–150 words (153). We found no invented fact in any draft; the judge flagged one, the Vaccaro sentence above. What we take from it: format checks belong in code, not in the judge. The judge's rubric should name vagueness, and it would need re-checking against new labels before anyone relied on it. Until then the wall text stays a draft that a curator edits.
 
 ### End to end
 
@@ -170,6 +200,7 @@ The product clearly beats the baseline where it matters for the task — related
 | Latency, whole request with Gemini (36 cases) | median 1.5 s, p95 11.7 s. The tail comes from free-tier rate limits (HTTP 429, retried with back-off); each call times out after 20 s |
 | Gemini motifs (A2) | ≈ 1,350 tokens per uncached request (image + prompt + JSON answer); ≈ **€0.0004** at paid-tier prices ($0.25/M input, $1.50/M output), €0 on the free tier and for cached images |
 | Gemini wall text (website) | one text-only call per distinct room, cached in memory (moving the controls back to a room already drafted costs nothing). Prompt ≈ 970–1,150 input tokens (counted on three rooms); the answer is ~250 words, so roughly €0.001 per call at paid-tier prices. Not yet logged; 2–18 s under load, so the page shows its own text first |
+| LLM judge (evaluation only, not at run time) | ≈ 1,630 input + 46 output tokens per draft, median 0.7 s; ≈ €0.0004 per draft at the flash-lite prices above, €0 on the free tier |
 | Hosting | Render free plan (512 MB; measured peak ≈ 415 MB locally on macOS) |
 
 At 10 queries a day the Gemini motif bill is about €0.10 a month even at paid-tier prices; caching by image hash makes repeated queries free. If Gemini is down or slow, the request still gets an answer without motifs (status `error: …`, ranking by style only), and the website keeps its own plain text instead of the drafted wall text.
@@ -204,7 +235,7 @@ What we would fix first:
 1. *The school classifier.* Balanced class weights raise balanced accuracy from 0.23 to 0.32, but they lower accuracy and calibration. A hierarchical model (date first, then school given date) or more non-Spanish training data from other open collections would help more.
 2. *A fragment/detail detector.* Gemini can say "detail of a larger work".
 3. *Motifs in B1.* A2 is not yet in the B1 features, because the collection's motifs come from Wikidata and the uploads' from Gemini. Tagging the collection with Gemini would align both sides.
-4. *Evaluating the wall text.* Rate a sample of drafts for invented facts before relying on it.
+4. *A judge we can trust for the wall text.* Check paragraphs and word counts in code, add vagueness to the rubric, and re-check the judge against fresh labels (today κ = −0.14).
 5. *Logging the wall-text calls,* so their cost appears in the logs.
 
 ## Decision
@@ -214,7 +245,7 @@ What we would fix first:
 **Go with conditions.** Go as a *research-lead and exhibition-drafting tool*, not as an attribution or attendance-forecasting tool:
 1. The related works and hidden connections are the product (same-artist hit@5 0.58 vs 0; genre 0.88 vs 0.62; 45 minutes → seconds). School and date are shown as hints with their probabilities, never written to the catalogue without a curator.
 2. Every hidden connection used in an exhibition or publication is verified by a curator (only ~17% of flagged pairs are truly by the same hand — they are leads, which is their purpose).
-3. The proposed exhibition is a draft. Its visitor figure is shown with its 80 % interval and the past shows it rests on, and the weight on visitors stays capped at half the score. The wall text is edited by a curator before any use, because it has not been evaluated.
+3. The proposed exhibition is a draft. Its visitor figure is shown with its 80 % interval and the past shows it rests on, and the weight on visitors stays capped at half the score. The wall text is edited by a curator before any use: we passed 20 of 22 drafts, but two were vague, and the LLM judge does not agree with us well enough (κ = −0.14) to screen drafts on its own.
 4. The drift alert gates trust: if it fires (e.g. phone photos in poor light), results are treated as unreviewed until the input quality is fixed.
 5. Monthly check on fresh holdout works: same-artist hit@5 ≥ 0.5 and live 👎 share ≤ 40%; otherwise retrain or roll back. Retrain the payoff model when a new annual report adds counts, and keep it only if its leave-one-out error does not get worse.
 6. **No-go** for automated attribution or dating: on our cases the product does not beat the majority guess on the date within ±50 years. **No-go** for using the visitor estimate as a budget forecast: it is typically off by ×1.25.
@@ -227,7 +258,17 @@ What we would fix first:
 
 **Exploration.** Thompson sampling on Beta posteriors: it explores in proportion to uncertainty, needs no tuning (unlike ε) and keeps exploring cheaply when arms are close. Cost: a user who gets a worse arm still sees a full list of real related works — only the order changes — so the cost of exploring is small; `serendipity` (the worst arm in simulation) is shown ~5% of the time at the start.
 
-**Simulated vs real.** The prior (`assets/bandit_prior.json`, from `build/simulate_bandit.py` on 112 holdout paintings) is worth 10 ratings per arm, so ~10 real ratings outweigh it. Everything learned after that comes from the app's own logs (`rl.real_counts`, shown in the Monitoring tab as "shown (real) / 👍 real / 👎 real"). **[Real-log numbers to add after the live demo traffic.]**
+**Simulated vs real.** The prior (`assets/bandit_prior.json`, from `build/simulate_bandit.py` on 112 holdout paintings) is worth 10 ratings per arm, so ~10 real ratings outweigh it. Everything learned after that comes from the app's own logs (`rl.real_counts`, shown in the Monitoring tab as "shown (real) / 👍 real / 👎 real").
+
+**Real feedback (live app, 2 Dec 2026).** 25 holdout paintings (`ref01`–`ref25`) were uploaded to the online app. A team member then rated each request's related works: would these five works be useful leads for a curator researching this painting? The ratings were given on a page that hid which arm produced each list, and they were sent to the app's own feedback endpoint, so they are in the Postgres logs like any website rating. 22 👍 and 3 👎 (12% 👎, below the 40% alert). The bandit rebuilt its posterior from those logs:
+
+| Arm | Shown (real) | 👍 / 👎 (real) | Posterior mean, before → after | P(best), before → after |
+|---|---|---|---|---|
+| `style` | 10 | 5 / 0 | 0.627 → 0.736 | 0.285 → 0.268 |
+| `iconography` | 19 | 16 / 2 | 0.701 → 0.814 | 0.668 → **0.729** |
+| `serendipity` | 2 | 1 / 1 | 0.441 → 0.449 | 0.047 → **0.003** |
+
+("Before" is the posterior with the prior only, read from the live Monitoring data just before the run; 6 of the 31 live requests were not rated.) The visible change: `serendipity` is now chosen in about 0.3% of requests instead of about 5%, and `iconography` in about 73% instead of 67%. The real-log part is small and has the problems the risks below describe. There is only one rater. The arms were not shown equally: the prior already favoured `iconography`, so it was shown 19 times and `serendipity` only twice, which is the feedback loop at work. And `style` got 5 of 5 👍 but had little chance to be shown. With so few ratings, the arms cannot yet be told apart with confidence.
 
 **Risks.** Feedback loop: the arm shown most gets rated most, so a poor early estimate can persist (Thompson sampling mitigates this by still sampling the others). Who rates: a few enthusiastic users, or only unhappy ones, bias the reward; ratings are per request, not per user, so one person can dominate. Calibration: the simulated prior is not calibrated to real curators, which is why it is down-weighted.
 
@@ -237,9 +278,6 @@ Follow SETUP.md. Keys: `GEMINI_API_KEY` (motif reading and wall text; without it
 
 Rebuilding (not needed to run or grade):
 - *Vision and tabular assets:* the `build/` scripts read the local copy of the Prado data in `data/source/` (git-ignored, 1.2 GB): `export_onnx.py`, `quantise_onnx.py`, `make_collection.py`, `train_tabular.py`, `make_eval_inputs.py`, `simulate_bandit.py`.
-- *Exhibition data and payoff model:* `build/compile_exhibitions.py` → `build/infer_exhibition_visitors.py` → `build/train_payoff.py`, from `data/exhibitions/` and `data/visitors/`. `build/eval_curator.py` measures what the visitor weight changes (`eval/curator_eval.json`).
+- *Exhibition data and payoff model:* `build/compile_exhibitions.py` → `build/infer_exhibition_visitors.py` → `build/train_payoff.py`, from `data/exhibitions/` and `data/visitors/`. `build/eval_curator.py` measures what the visitor weight and the variety term change (`eval/curator_eval.json`).
+- *Wall-text evaluation:* `build/eval_walltext.py` drafts the 22 rooms, runs the LLM judge (both cached in `eval/`) and compares it with `eval/human_labels.csv`; `--agree` only recomputes the agreement.
 - *Website example:* `build/make_site_example.py` regenerates the precomputed example the website opens with (`site/example.json`). `design/site/` holds the static design prototype the website was built from.
-
-## AI use
-
-Claude (Anthropic) helped write code (porting the MdP vision code, the pipeline, evaluation, monitoring views, the bandit, the exhibition curator and payoff model, the idea mode, the website and the wall-text call) and drafted parts of this report. All numbers come from the committed evaluation files; design decisions (holdout, thresholds, the ±50-year date tolerance, removing confidence from the drift features, the curator's guardrails and the cap on the visitor weight) were reviewed by the team. At run time, Gemini drafts the website's exhibition title and wall text, and the page labels them as drafted by Gemini.

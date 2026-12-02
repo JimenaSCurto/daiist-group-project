@@ -5,62 +5,62 @@
   {
    "lambda": 0.0,
    "rooms": 26,
-   "mean_coherence": 0.579,
-   "mean_visitors": 62000,
+   "mean_coherence": 0.556,
+   "mean_visitors": 62700,
    "visitors_vs_lambda0_pct": 0.0,
    "mean_works_swapped": 0.0,
    "share_rooms_changed": 0.0,
-   "mean_discoveries": 5.31
+   "mean_discoveries": 5.08
   },
   {
    "lambda": 0.1,
    "rooms": 26,
-   "mean_coherence": 0.577,
-   "mean_visitors": 63300,
-   "visitors_vs_lambda0_pct": 2.1,
-   "mean_works_swapped": 0.54,
-   "share_rooms_changed": 0.38,
-   "mean_discoveries": 5.27
+   "mean_coherence": 0.557,
+   "mean_visitors": 63700,
+   "visitors_vs_lambda0_pct": 1.7,
+   "mean_works_swapped": 0.31,
+   "share_rooms_changed": 0.23,
+   "mean_discoveries": 5.04
   },
   {
    "lambda": 0.2,
    "rooms": 26,
-   "mean_coherence": 0.574,
-   "mean_visitors": 64500,
-   "visitors_vs_lambda0_pct": 4.0,
-   "mean_works_swapped": 0.96,
-   "share_rooms_changed": 0.58,
-   "mean_discoveries": 5.15
+   "mean_coherence": 0.558,
+   "mean_visitors": 64200,
+   "visitors_vs_lambda0_pct": 2.6,
+   "mean_works_swapped": 0.88,
+   "share_rooms_changed": 0.46,
+   "mean_discoveries": 5.04
   },
   {
    "lambda": 0.3,
    "rooms": 26,
-   "mean_coherence": 0.57,
-   "mean_visitors": 64700,
-   "visitors_vs_lambda0_pct": 4.4,
-   "mean_works_swapped": 1.54,
-   "share_rooms_changed": 0.73,
-   "mean_discoveries": 5.08
+   "mean_coherence": 0.557,
+   "mean_visitors": 64500,
+   "visitors_vs_lambda0_pct": 3.0,
+   "mean_works_swapped": 1.15,
+   "share_rooms_changed": 0.58,
+   "mean_discoveries": 4.88
   },
   {
    "lambda": 0.4,
    "rooms": 26,
-   "mean_coherence": 0.567,
-   "mean_visitors": 65000,
-   "visitors_vs_lambda0_pct": 4.9,
-   "mean_works_swapped": 1.69,
-   "share_rooms_changed": 0.69,
-   "mean_discoveries": 5.19
+   "mean_coherence": 0.556,
+   "mean_visitors": 64700,
+   "visitors_vs_lambda0_pct": 3.3,
+   "mean_works_swapped": 1.19,
+   "share_rooms_changed": 0.58,
+   "mean_discoveries": 4.88
   },
   {
    "lambda": 0.5,
    "rooms": 26,
-   "mean_coherence": 0.565,
-   "mean_visitors": 65100,
-   "visitors_vs_lambda0_pct": 5.2,
-   "mean_works_swapped": 2.19,
-   "share_rooms_changed": 0.77,
-   "mean_discoveries": 5.27
+   "mean_coherence": 0.558,
+   "mean_visitors": 64700,
+   "visitors_vs_lambda0_pct": 3.3,
+   "mean_works_swapped": 1.35,
+   "share_rooms_changed": 0.62,
+   "mean_discoveries": 4.88
   }
  ],
  "ideas_lambda_0.2": [
@@ -70,11 +70,11 @@
     "subject": "Magdalene"
    },
    "matches": 47,
-   "coherence": 0.799,
-   "visitors": 63000,
-   "lo80": 43400,
-   "hi80": 91300,
-   "visitors_lambda0": 63000,
+   "coherence": 0.789,
+   "visitors": 63300,
+   "lo80": 43600,
+   "hi80": 91800,
+   "visitors_lambda0": 63300,
    "swapped": 0,
    "discoveries": 4,
    "artists": 6
@@ -102,12 +102,12 @@
     "motif": "skull"
    },
    "matches": 51,
-   "coherence": 0.734,
-   "visitors": 66500,
+   "coherence": 0.702,
+   "visitors": 66400,
    "lo80": 45800,
    "hi80": 96400,
-   "visitors_lambda0": 63000,
-   "swapped": 1,
+   "visitors_lambda0": 66400,
+   "swapped": 0,
    "discoveries": 5,
    "artists": 6
   },
@@ -149,13 +149,13 @@
     "motif": "musical_instrument"
    },
    "matches": 105,
-   "coherence": 0.763,
-   "visitors": 66100,
-   "lo80": 45600,
-   "hi80": 96000,
-   "visitors_lambda0": 66100,
+   "coherence": 0.731,
+   "visitors": 65900,
+   "lo80": 45400,
+   "hi80": 95700,
+   "visitors_lambda0": 65900,
    "swapped": 0,
-   "discoveries": 5,
+   "discoveries": 4,
    "artists": 6
   },
   {
@@ -164,14 +164,14 @@
     "subject": "dog"
    },
    "matches": 56,
-   "coherence": 0.499,
-   "visitors": 65700,
-   "lo80": 45300,
-   "hi80": 95300,
-   "visitors_lambda0": 62800,
-   "swapped": 4,
-   "discoveries": 4,
-   "artists": 4
+   "coherence": 0.495,
+   "visitors": 65800,
+   "lo80": 45400,
+   "hi80": 95500,
+   "visitors_lambda0": 63500,
+   "swapped": 1,
+   "discoveries": 3,
+   "artists": 5
   },
   {
    "idea": "Court portraits, 1600s",
@@ -182,14 +182,40 @@
     "year_to": 1699
    },
    "matches": 22,
-   "coherence": 0.601,
-   "visitors": 58600,
-   "lo80": 40400,
-   "hi80": 85100,
-   "visitors_lambda0": 53400,
-   "swapped": 1,
-   "discoveries": 4,
-   "artists": 4
+   "coherence": 0.588,
+   "visitors": 58500,
+   "lo80": 40300,
+   "hi80": 84800,
+   "visitors_lambda0": 58500,
+   "swapped": 0,
+   "discoveries": 5,
+   "artists": 5
   }
- ]
+ ],
+ "variety_term": {
+  "lambda": 0.2,
+  "variety_weight": 0.15,
+  "columns": [
+   "genre",
+   "school",
+   "period"
+  ],
+  "without": {
+   "mean_coherence": 0.574,
+   "mean_variety": 0.285,
+   "genres_per_room": 1.42,
+   "single_genre_rooms": 0.58,
+   "schools_per_room": 2.77,
+   "periods_per_room": 3.08
+  },
+  "with": {
+   "mean_coherence": 0.558,
+   "mean_variety": 0.528,
+   "genres_per_room": 2.12,
+   "single_genre_rooms": 0.42,
+   "schools_per_room": 3.62,
+   "periods_per_room": 5.19
+  },
+  "mean_works_changed": 2.77
+ }
 }
