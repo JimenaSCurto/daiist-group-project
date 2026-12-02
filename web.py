@@ -26,7 +26,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from PIL import Image, UnidentifiedImageError
 
 import curator
@@ -64,8 +64,35 @@ def _samples() -> list[dict]:
     for s in SAMPLES:
         with Image.open(INPUTS / f"{s['id']}.jpg") as im:
             w, h = im.size
-        out.append(s | {"expected": expected.get(s["id"], ""), "img": {"src": f"samples/{s['id']}.jpg", "w": w, "h": h}})
+        out.append(s | {"expected": expected.get(s["id"], ""), "img": {"src": f"samples/{s['id']}.jpg", "w": w, "h": h},
+                        "thumb": f"samples/thumb/{s['id']}.jpg"})
     return out
+
+
+@lru_cache(maxsize=1)
+def _page() -> str:
+    """index.html with the sample list and the saved example built in, so the first view
+    renders at once, even while a sleeping server is still waking up."""
+    html = (SITE / "index.html").read_text(encoding="utf-8")
+    try:
+        example = json.loads((SITE / "example.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        example = None
+    boot = json.dumps({"samples": _samples(), "example": example}, ensure_ascii=False, separators=(",", ":"))
+    boot = boot.replace("</", "<\\/")   # keep "</script>" inside the data from closing the tag
+    return html.replace('<script id="boot" type="application/json"></script>',
+                        '<script id="boot" type="application/json">' + boot + '</script>', 1)
+
+
+@lru_cache(maxsize=len(SAMPLES))
+def _thumb(stem: str) -> bytes:
+    import io
+    with Image.open(INPUTS / f"{stem}.jpg") as im:
+        im = im.convert("RGB")
+        im.thumbnail((360, 360))
+        buf = io.BytesIO()
+        im.save(buf, "JPEG", quality=82, optimize=True, progressive=True)
+    return buf.getvalue()
 
 
 @lru_cache(maxsize=1)
@@ -181,11 +208,18 @@ def create(demo) -> FastAPI:
 
     @api.get("/", include_in_schema=False)
     def index():
-        return FileResponse(SITE / "index.html", headers={"Cache-Control": "no-cache"})
+        return HTMLResponse(_page(), headers={"Cache-Control": "no-cache"})
 
     @api.get("/example.json", include_in_schema=False)
     def example():
         return FileResponse(SITE / "example.json", headers={"Cache-Control": "no-cache"})
+
+    @api.get("/samples/thumb/{name}", include_in_schema=False)
+    def sample_thumb(name: str):
+        stem = name.removesuffix(".jpg")
+        if stem not in SAMPLE_IDS:
+            raise HTTPException(404)
+        return Response(_thumb(stem), media_type="image/jpeg", headers={"Cache-Control": "public, max-age=86400"})
 
     @api.get("/samples/{name}", include_in_schema=False)
     def sample_image(name: str):

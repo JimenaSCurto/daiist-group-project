@@ -577,6 +577,7 @@ footer { padding-block: 32px 48px; font-size: 12.5px; color: var(--muted); displ
   </footer>
 </main>
 
+<script id="boot" type="application/json"></script>
 <script>
 (() => {
   "use strict";
@@ -615,7 +616,7 @@ footer { padding-block: 32px 48px; font-size: 12.5px; color: var(--muted); displ
       const ar = ex.img.w / ex.img.h;
       const h = ar > 1.6 ? H * 0.62 : H, w = Math.round(h * ar);
       const b = el("button", { class: "pick", "aria-pressed": String(ex.id === state.id), "data-id": ex.id, type: "button" });
-      b.innerHTML = `<span class="canvas" style="width:${w}px;height:${h}px"><img src="${ex.img.src}" alt="" width="${w}" height="${h}"></span>
+      b.innerHTML = `<span class="canvas" style="width:${w}px;height:${h}px"><img src="${ex.thumb || ex.img.src}" alt="" width="${w}" height="${h}"></span>
         <span class="cap"><i>${esc(ex.title)}</i>${esc(ex.creator)}${ex.date ? ", " + esc(ex.date) : ""}</span>`;
       b.addEventListener("click", () => choose(ex.id, true));
       p.appendChild(b);
@@ -692,7 +693,7 @@ footer { padding-block: 32px 48px; font-size: 12.5px; color: var(--muted); displ
   function renderRail(e) {
     const d = e.decision;
     const status = d.out_of_scope ? ["var(--accent)", "Not recognised as a painting"] : d.review ? ["var(--warn)", "Sent to a curator"] : ["var(--ok)", "Ready to use as a research lead"];
-    $("#rail-me").innerHTML = `<img src="${e.img.src}" alt=""><div><i>${esc(e.title)}</i><span><i class="status-dot" style="display:inline-block;background:${status[0]};margin-right:6px;vertical-align:1px"></i>${status[1]}${e.request_id ? "" : " · saved example"}</span></div>`;
+    $("#rail-me").innerHTML = `<img src="${e.thumb || e.img.src}" alt=""><div><i>${esc(e.title)}</i><span><i class="status-dot" style="display:inline-block;background:${status[0]};margin-right:6px;vertical-align:1px"></i>${status[1]}${e.request_id ? "" : " · saved example"}</span></div>`;
   }
 
   /* ---------------- summary ---------------- */
@@ -1195,14 +1196,17 @@ footer { padding-block: 32px 48px; font-size: 12.5px; color: var(--muted); displ
   let rw = innerWidth;
   addEventListener("resize", () => { if ((rw < 560) !== (innerWidth < 560)) { rw = innerWidth; renderPicker(); markPicked(cur && SAMPLES.some(x => x.id === cur.id) ? cur.id : null); if (cur) renderExhibit(cur, true); } });
 
-  Promise.all([api("api/samples"), api("example.json").catch(() => null)]).then(([samples, saved]) => {
+  const boot = (() => { try { return JSON.parse($("#boot").textContent || "null"); } catch { return null; } })();
+  const start = (samples, saved) => {
     SAMPLES = samples; renderPicker(); markPicked(null);
     if (saved && saved.example) {
       const e = saved.example; e.works = saved.works; R[e.id] = e;
       state.id = e.id; markPicked(e.id); show(e, false);
     }
     route();
-  }).catch(err => {
+  };
+  if (boot && boot.samples) start(boot.samples, boot.example);
+  else Promise.all([api("api/samples"), api("example.json").catch(() => null)]).then(([samples, saved]) => start(samples, saved)).catch(err => {
     $("#picker").innerHTML = `<p class="empty">${esc(err.message)} <button class="btn" type="button" onclick="location.reload()">Reload</button></p>`;
     route();
   });
