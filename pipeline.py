@@ -87,7 +87,7 @@ def run(raw_input: str, style: str | None = None, exclude_key: str | None = None
         "log_sharpness": round(math.log10(meas["blur_lapvar"] + 1e-6), 4),
         "top_similarity": rel["top_cosine"],
     }
-    return {
+    return _json_safe({
         "input_summary": _summary(path, meas),
         "features": features,
         "outputs": {
@@ -102,4 +102,15 @@ def run(raw_input: str, style: str | None = None, exclude_key: str | None = None
         "review": review,
         "tokens": int(mot.get("tokens", 0)),
         "cost_eur": float(mot.get("cost_eur", 0.0)),
-    }
+    })
+
+
+def _json_safe(x):
+    """NaN/inf -> None everywhere, so the record is valid JSON for the Postgres log."""
+    if isinstance(x, dict):
+        return {k: _json_safe(v) for k, v in x.items()}
+    if isinstance(x, (list, tuple)):
+        return [_json_safe(v) for v in x]
+    if isinstance(x, float) and not math.isfinite(x):
+        return None
+    return x

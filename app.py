@@ -77,8 +77,9 @@ def _cards(items: list[dict], hidden: bool = False) -> str:
         link = f' · <a href="{html.escape(it["page"])}" target="_blank">source</a>' if it.get("page") else ""
         out.append(
             f'<div style="width:180px;font-size:12px;line-height:1.35">{img}'
-            f'<b>{html.escape(str(it["title"])[:70])}</b><br>{html.escape(str(it["creator"]))}'
-            f' · {it["date"] or "?"}<br>{html.escape(str(it["school"]))} · {html.escape(str(it["genre"]))}'
+            f'<b>{html.escape(str(it["title"] or "Untitled")[:70])}</b><br>{html.escape(str(it["creator"] or "Anonymous"))}'
+            f' · {it["date"] or "?"}<br>{html.escape(str(it["school"] or "school unknown"))} · '
+            f'{html.escape(str(it["genre"] or "genre unknown"))}'
             f'<br>link {it["link_prob"]:.0%} · {it["catalogue_number"] or ""}{link}{motifs}{why}</div>')
     out.append("</div>")
     return "".join(out)

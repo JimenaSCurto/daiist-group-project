@@ -2,7 +2,7 @@
 
 - **Team** (Blackboard group name): TODO
 - **Section**: TODO [BBADBA 5A | BBADBA 5B | PPLEDBA 5A]
-- **App URL** (on Render): TODO (after the first deploy)
+- **App URL** (on Render): <https://art-discovery-engine.onrender.com>
 - **Final commit** (tag `final`): TODO
 
 *Numbers below come from `eval/summary.json`, `eval/component_metrics.json`, `eval/results.csv` and `eval/threshold_sweep.csv` (all committed; re-run with `uv run python main.py evaluate`). The run used Gemini `gemini-3.1-flash-lite`; its answers are cached in `eval/gemini_cache.json`, so re-runs make no new calls.*

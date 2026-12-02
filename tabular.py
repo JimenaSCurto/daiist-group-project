@@ -117,12 +117,19 @@ def _period_gap(a: str | None, b: str | None) -> int:
     return abs(PERIOD_ORDER.index(a) - PERIOD_ORDER.index(b))
 
 
+def _val(v):
+    """Missing metadata -> None (pandas NaN is not valid JSON, and Postgres rejects it)."""
+    return None if v is None or (not isinstance(v, (list, dict)) and pd.isna(v)) else v
+
+
 def _card(row, prob, cos, shared) -> dict:
-    return {"key": row["key"], "title": row["title_es"] or row["title_en"], "creator": row["creator"],
+    return {"key": row["key"], "title": _val(row["title_es"]) or _val(row["title_en"]),
+            "creator": _val(row["creator"]),
             "date": None if pd.isna(row["date_mid"]) else int(row["date_mid"]),
-            "school": row["school"], "genre": row["genre"], "catalogue_number": row["catalogue_number"],
+            "school": _val(row["school"]), "genre": _val(row["genre"]),
+            "catalogue_number": _val(row["catalogue_number"]),
             "link_prob": round(float(prob), 3), "cosine": round(float(cos), 3), "shared_motifs": shared,
-            "thumb_url": row["thumb_url"] if row["public_domain"] else None, "page": row["img_page"]}
+            "thumb_url": _val(row["thumb_url"]) if row["public_domain"] else None, "page": _val(row["img_page"])}
 
 
 def related(q_emb, q_meas, q_motif_flags, context: dict, data=None, exclude_key=None,
