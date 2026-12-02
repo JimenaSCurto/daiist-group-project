@@ -33,11 +33,15 @@ DESCRIPTION = ("For museum curators and researchers: upload a photo of a paintin
 EXAMPLES = sorted(str(p) for p in Path("eval/inputs").glob("ex_*.jpg"))
 
 
-def serve(raw_input: str) -> dict:
-    """Run one request through the pipeline, log it, and return the logged record."""
+def serve(raw_input: str, lam: float | None = None, k: int | None = None) -> dict:
+    """Run one request through the pipeline, log it, and return the logged record.
+
+    lam / k (exhibition visitor weight and size) are optional: the website sends the
+    values its controls show; the Gradio app and check.py use the curator's defaults."""
     started = time.perf_counter()
     style = rl.choose()
-    result = pipeline.run(raw_input, style=style)
+    extra = {k_: v for k_, v in (("lam", lam), ("k", k)) if v is not None}
+    result = pipeline.run(raw_input, style=style, **extra)
     result["versions"] = result["versions"] | {"ranking_policy": rl.VERSION}
     return logbook.log_request(result | {"latency_s": round(time.perf_counter() - started, 3)})
 
@@ -255,5 +259,10 @@ with gr.Blocks(title=TITLE) as demo:
 
 
 if __name__ == "__main__":
+    # The website (web.py, site/) is served at /, with this Gradio app mounted underneath:
+    # its /run endpoint still answers check.py, and its interface is at /gradio.
     # Render gives the port in $PORT; locally it is 7860.
-    demo.launch(server_name="0.0.0.0", server_port=int(os.environ.get("PORT", 7860)))
+    import uvicorn
+
+    import web
+    uvicorn.run(web.create(demo), host="0.0.0.0", port=int(os.environ.get("PORT", 7860)))
